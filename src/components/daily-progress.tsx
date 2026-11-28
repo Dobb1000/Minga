@@ -13,26 +13,16 @@ const TASKS: { id: DailyTask; label: string }[] = [
 
 const EVENT = "minga-daily-progress";
 const STREAK_KEY = "minga-streak-v1";
-const DEBUG_KEY = "minga-debug-day-offset";
-
-/** "Jetzt". Nur zum Testen: mit localStorage "minga-debug-day-offset" = 1 springt die App einen Tag vor. */
-function now() {
-  if (process.env.NODE_ENV !== "production") {
-    const off = Number(localStorage.getItem(DEBUG_KEY) ?? 0);
-    if (off) return new Date(Date.now() + off * 86400000);
-  }
-  return new Date();
-}
 
 /** Ein Speicher-Schlüssel pro Tag, damit der Fortschritt um Mitternacht zurückgesetzt wird. */
 function todayKey() {
-  const d = now();
+  const d = new Date();
   return `minga-daily-v2-${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
 
 /** Datum als YYYY-MM-DD, offset = Tage in die Vergangenheit (0 = heute) */
 function dayStr(offset = 0) {
-  const d = now();
+  const d = new Date();
   d.setDate(d.getDate() - offset);
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
@@ -177,8 +167,8 @@ function StreakBadge({ streak }: { streak: number }) {
         gap: 4,
         padding: "3px 10px 3px 8px",
         borderRadius: 999,
-        background: active ? "var(--minga-yellow-tint)" : "var(--minga-chip)",
-        color: active ? "var(--minga-yellow-text)" : "#8A93A0",
+        background: active ? "#FFF1C2" : "#E6E9EE",
+        color: active ? "#6B4E00" : "#8A93A0",
         fontSize: 13,
         fontWeight: 700,
         animation: bump ? "minga-streak-pop 600ms cubic-bezier(0.2, 0.9, 0.3, 1.4)" : undefined,
@@ -189,36 +179,6 @@ function StreakBadge({ streak }: { streak: number }) {
       </svg>
       {streak} {streak === 1 ? "Tag" : "Tage"}
     </span>
-  );
-}
-
-/** NUR ZUM TESTEN (erscheint nur im Entwicklungsmodus, `npm run dev`). Später einfach löschen. */
-function DevControls() {
-  const [off, setOff] = useState(0);
-  useEffect(() => {
-    setOff(Number(localStorage.getItem(DEBUG_KEY) ?? 0));
-  }, []);
-  const jump = (n: number) => {
-    if (n) localStorage.setItem(DEBUG_KEY, String(n));
-    else localStorage.removeItem(DEBUG_KEY);
-    location.reload();
-  };
-  const btn = {
-    padding: "4px 10px",
-    borderRadius: 999,
-    border: "1px solid var(--minga-line)",
-    background: "var(--minga-card)",
-    fontSize: 12,
-    fontWeight: 600,
-    color: "var(--minga-text)",
-  } as const;
-  return (
-    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 10, fontSize: 12, color: "var(--minga-muted)" }}>
-      <span>Test: Tag {off >= 0 ? "+" : ""}{off}</span>
-      <button style={btn} onClick={() => jump(off + 1)}>+1 Tag</button>
-      <button style={btn} onClick={() => TASKS.forEach((t) => setTaskDone(t.id, true))}>Alle erledigen</button>
-      <button style={btn} onClick={() => jump(0)}>Zurück zu heute</button>
-    </div>
   );
 }
 
@@ -244,7 +204,7 @@ export function DailyProgress() {
           marginBottom: 8,
           fontSize: 14,
           fontWeight: 600,
-          color: "var(--minga-text)",
+          color: "#15161A",
         }}
       >
         <span>{complete ? "Alles geschafft!" : "Dein Tag"}</span>
@@ -296,7 +256,6 @@ export function DailyProgress() {
           );
         })}
       </div>
-      {process.env.NODE_ENV !== "production" && <DevControls />}
     </div>
   );
 }
