@@ -25,7 +25,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loadProfile = useCallback(
     async (userId: string | undefined) => {
       if (!userId) return setProfile(null);
-      const { data } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
+      let { data } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
+      if (!data) {
+        // Konto ohne Profil (z. B. vor der Profil-Migration angelegt) → anlegen und neu laden
+        await supabase.rpc("ensure_profile");
+        ({ data } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle());
+      }
       setProfile((data as Profile | null) ?? null);
     },
     [supabase],

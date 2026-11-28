@@ -109,7 +109,7 @@ export default function MomentPage() {
           throw new Error("Die KI-Prüfung ist gerade nicht erreichbar. Dein Moment wartet noch auf Freigabe – versuch's gleich nochmal.");
         }
         // Debug: hat wirklich die KI geprüft? (F12 → Konsole)
-        if (data.checked_by === "ai") console.info("[moderate-post] von der KI geprüft:", data.status);
+        if (data.checked_by === "ai" || data.checked_by === "filter") console.info(`[moderate-post] geprüft (${data.checked_by}):`, data.status);
         else console.warn("[moderate-post] KI NICHT erreicht – Fallback:", data.error);
         status = { status: data.status, moderation_reason: data.reason ?? null };
       }
@@ -123,6 +123,7 @@ export default function MomentPage() {
         return;
       }
 
+      setReason(status?.moderation_reason ?? null); // freundlicher KI-Satz bei Freigabe
       if (!anon && name.trim()) localStorage.setItem("minga.name", name.trim());
       if (!session) localStorage.setItem(POSTED_KEY, todayMunich());
       if (file) markDone("photo"); // Tagesfortschritt: Foto hochgeladen
@@ -165,7 +166,9 @@ export default function MomentPage() {
             <IconCheck />
           </span>
           <p className="font-display text-xl font-semibold">Dein Moment ist drin!</p>
-          <p className="text-sm text-[#555B66]">Danke, dass du München ein bisschen schöner machst. Bis morgen!</p>
+          <p className="text-sm text-[#555B66]">
+            {phase === "done" && reason ? reason : "Danke, dass du München ein bisschen schöner machst. Bis morgen!"}
+          </p>
         </section>
       ) : (
         <section className="flex flex-col gap-3 rounded-[20px] bg-white p-4">

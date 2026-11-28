@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { AdminContent } from "@/components/admin/content";
 import { AdminMoments } from "@/components/admin/moments";
 import { AdminOverview } from "@/components/admin/overview";
@@ -22,7 +21,6 @@ const TABS = [
 type Tab = (typeof TABS)[number]["key"];
 
 export default function AdminPage() {
-  const router = useRouter();
   const { session, profile, loading } = useAuth();
   const [tab, setTab] = useState<Tab>("overview");
   const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
@@ -32,12 +30,19 @@ export default function AdminPage() {
     setTimeout(() => setToast((t) => (t?.text === text ? null : t)), 3500);
   }, []);
 
-  useEffect(() => {
-    if (!loading && !session) router.replace("/login");
-  }, [loading, session, router]);
-
-  if (loading || (session && !profile)) {
+  if (loading) {
     return <div className="flex min-h-dvh items-center justify-center bg-[#F3F5F8] text-[#555B66]">Lädt …</div>;
+  }
+
+  if (!session) {
+    return (
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-[#F3F5F8] p-6 text-center">
+        <h1 className="font-display text-3xl font-extrabold">Bitte einloggen</h1>
+        <Link href="/login" className="font-semibold text-[#1D5FBF]">
+          Zum Login
+        </Link>
+      </div>
+    );
   }
 
   if (!profile?.is_admin) {
@@ -46,6 +51,10 @@ export default function AdminPage() {
         <h1 className="font-display text-3xl font-extrabold">Kein Zugriff</h1>
         <p className="max-w-md text-[#555B66]">
           Das Admin-Dashboard ist nur für Admins. Ein bestehender Admin kann dich unter „Nutzer“ freischalten.
+        </p>
+        <p className="text-sm text-[#555B66]">
+          Eingeloggt als <strong>{session.user.email}</strong>
+          {!profile && " – Profil wird geladen bzw. fehlt"}
         </p>
         <Link href="/" className="font-semibold text-[#1D5FBF]">
           Zurück zur App
