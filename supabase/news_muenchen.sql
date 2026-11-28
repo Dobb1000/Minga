@@ -1,0 +1,101 @@
+-- Echte gute Nachrichten aus München (Stand 28.11.2026) – Abendzeitung „Das ist gut“, TUM, LMU, Stadt München
+-- Ausführen: Supabase Dashboard → SQL Editor → einfügen → Run
+-- Doppelt ausführen ist ok: schon vorhandene Titel werden übersprungen.
+-- Optional vorher die Platzhalter aus seed.sql entfernen:
+-- delete from public.news where source_url is null;
+
+insert into public.news (category, title, summary, body, source, source_url, district_id, published_at)
+select v.category, v.title, v.summary, v.body, v.source, v.source_url, v.district_id::smallint, v.published_at::timestamptz
+from (values
+
+('Kultur', 'Der Christkindlmarkt hat schon geöffnet',
+ 'Am Marienplatz duftet es schon seit dem 20. November nach Glühwein und gebrannten Mandeln. Bis Heiligabend kannst du über 130 Standl entdecken.',
+ 'Dieses Jahr ging es früher los als sonst: Der Christkindlmarkt rund um den Marienplatz läuft vom 20. November bis zum 24. Dezember. Rund 137 Standl verkaufen Krippenfiguren, Christbaumschmuck, Handwerk und Leckereien. Seit 1972 steht der Markt am Marienplatz und gehört für viele Münchnerinnen und Münchner einfach zum Advent dazu.',
+ 'muenchen.de', 'https://www.muenchen.de/christkindlmarkt', 1, '2026-11-28 08:00+01'),
+
+('Kultur', 'Tollwood: Winterfestival mit freiem Eintritt',
+ 'Auf der Theresienwiese läuft wieder das Tollwood-Winterfestival. Der Eintritt ist frei, und auch die meisten Kulturveranstaltungen kosten nichts.',
+ 'Vom 24. November bis 23. Dezember verwandelt sich die Theresienwiese in ein Winterdorf mit Markt der Ideen, Musik, Theater und Essensständen. Der Eintritt aufs Gelände ist frei, und über 90 Prozent der Kulturprogramme kannst du ohne Ticket besuchen. Ein schöner Ort, um mit Freundinnen und Freunden in den Advent zu starten.',
+ 'muenchen.de', 'https://www.muenchen.de/veranstaltungen/tollwood-winterfestival-2026', 2, '2026-11-27 18:00+01'),
+
+('Politik', '150 neue Bäume für die Altstadt',
+ 'Die Stadt hat 150 neue Standorte für Bäume in der Altstadt gefunden. Die ersten werden in der Sendlinger Straße gepflanzt.',
+ 'Mehr Schatten, bessere Luft und schönere Plätze: In der Altstadt sollen an 150 neuen Stellen Bäume wachsen. Den Anfang macht die Sendlinger Straße, wo ab Herbst 2026 gepflanzt wird. Die neuen Bäume helfen, die Innenstadt an heißen Sommertagen kühler zu halten.',
+ 'Landeshauptstadt München', 'https://stadt.muenchen.de/news/150-neue-baumstandorte-in-der-altstadt.html', 1, '2026-11-26 10:00+01'),
+
+('Politik', 'München ist Deutschlands lebenswerteste Stadt',
+ 'Im Quality-of-Life-Ranking des Magazins Monocle landet München weltweit auf Platz 9. Damit ist es die beste deutsche Stadt in der Liste.',
+ 'Das Magazin Monocle vergleicht jedes Jahr, wie gut es sich in Städten auf der ganzen Welt leben lässt, etwa bei Nahverkehr, Grünflächen, Kultur und Sicherheit. 2026 kam München auf Platz 9 und hat damit alle anderen deutschen Städte hinter sich gelassen.',
+ 'Landeshauptstadt München, Wirtschaftsförderung', 'https://stadt.muenchen.de/lhm-ms-wirtschaftsfoerderung/aktuelles/meldungen.html', null, '2026-11-25 09:00+01'),
+
+('Wissenschaft', 'Rekord: 20 Spitzenforschende an der LMU',
+ 'So viele LMU-Forschende wie noch nie stehen auf der Liste der „Highly Cited Researchers“. Ihre Arbeiten werden weltweit besonders oft zitiert.',
+ 'Die Liste zeigt jedes Jahr, wessen Studien andere Forschende auf der Welt am häufigsten aufgreifen. 2026 sind 20 Wissenschaftlerinnen und Wissenschaftler der LMU dabei, so viele wie nie zuvor. Für München als Forschungsstadt ist das ein starkes Zeichen.',
+ 'LMU München', 'https://www.lmu.de/de/newsroom/newsuebersicht/news/20-highly-cited-researchers-rekord-fuer-die-lmu-e9bc270a.html', 3, '2026-11-18 11:00+01'),
+
+('Sport', 'Bayern-Amateure gewinnen das Derby',
+ 'Die zweite Mannschaft des FC Bayern hat das Derby gegen 1860 mit 4:2 gewonnen. Seit neun Spielen ist das Team jetzt ungeschlagen.',
+ 'Die Hinrunde der FC Bayern Amateure kann sich sehen lassen: Neun Spiele in Folge ohne Niederlage, dazu ein 4:2 im Stadtderby gegen den TSV 1860. Die jungen Spieler zeigen, wie viel Talent in München nachwächst.',
+ 'FC Bayern München', 'https://fcbayern.com/de/news/2026/11/amateure-hinrunde-im-rueckblick', null, '2026-11-24 20:00+01'),
+
+('Wissenschaft', 'Preis für einen Pionier der MRT',
+ 'TUM-Professor Axel Haase bekommt den Otto-Stern-Preis. Ohne seine Forschung wären schnelle MRT-Aufnahmen, wie wir sie heute kennen, kaum möglich.',
+ 'Axel Haase hat ein Verfahren mitentwickelt, das Bilder aus dem Magnetresonanztomografen viel schneller macht. Davon profitieren jeden Tag Patientinnen und Patienten in Kliniken auf der ganzen Welt. Jetzt wurde er dafür mit dem Otto-Stern-Preis ausgezeichnet.',
+ 'Technische Universität München', 'https://www.bioengineering.tum.de/en/news', null, '2026-11-09 12:00+01'),
+
+('Wissenschaft', 'Neues Zentrum für Mini-Organe in Garching',
+ 'Die TUM hat in Garching ein Zentrum für Organoid-Forschung eröffnet. Dort wachsen winzige Organmodelle, die Medizin und Medikamententests verbessern sollen.',
+ 'Organoide sind kleine, im Labor gezüchtete Modelle echter Organe. Mit ihnen lassen sich Krankheiten besser verstehen und neue Medikamente testen. Im neuen TUM Center for Organoid Systems arbeiten dafür Forschende aus vielen Fächern zusammen.',
+ 'Technische Universität München', 'https://www.bioengineering.tum.de/en/news', null, '2026-10-05 10:00+02'),
+
+('Wissenschaft', 'Superkleber aus Mistelbeeren',
+ 'Forschende der TUM haben einen natürlichen Klebstoff aus Mistelbeeren untersucht. Er ist erstaunlich stark und könnte einmal Kunststoffkleber ersetzen.',
+ 'Mistelbeeren enthalten eine klebrige Masse, mit der die Pflanze ihre Samen an Bäumen festhält. Ein Team der TUM hat herausgefunden, wie leistungsfähig dieser Naturkleber ist. Vielleicht wird daraus eines Tages ein umweltfreundlicher Kleber.',
+ 'Technische Universität München', 'https://www.bioengineering.tum.de/en/news', null, '2026-09-24 10:00+02'),
+
+('Politik', 'Tram 25 fährt wieder ganz normal',
+ 'Fast drei Monate lang gab es Ersatzbusse, jetzt rollt die Tram 25 wieder zwischen Silberhornstraße und Max-Weber-Platz. Die Bauarbeiten wurden pünktlich fertig.',
+ 'Seit August wurden zwischen Rosenheimer Platz und Carl-Amery-Platz auf rund 900 Metern neue Gleise verlegt, die alten waren etwa 30 Jahre alt. Am Carl-Amery-Platz gibt es außerdem vier neue Wartehäuschen. Seit dem 23. November fährt die Linie wieder regulär, gut für alle in Haidhausen und Giesing.',
+ 'Abendzeitung München', 'https://www.abendzeitung-muenchen.de/muenchen/das-ist-gut/bauarbeiten-beendet-tram-25-faehrt-wieder-regulaer-art-1174698', 5, '2026-11-20 14:00+01'),
+
+('Kultur', 'Lesen statt Löschen: Feuerwehr liest Kindern vor',
+ 'Zum bundesweiten Vorlesetag haben Münchner Feuerwehrleute in der Stadtbibliothek rund 80 Kindern vorgelesen. Danach durften die Kinder ins Feuerwehrauto klettern.',
+ 'Berufs- und Freiwillige Feuerwehr haben zusammen mit den Lesefüchsen und der Münchner Stadtbibliothek aus „Die Tierfeuerwehr“ vorgelesen. Die Kinder konnten alles fragen, was sie über die Arbeit bei der Feuerwehr wissen wollten. Zum Schluss ging es raus zum Löschfahrzeug, wo sie im Führerhaus sitzen und die Ausrüstung anschauen durften.',
+ 'Abendzeitung München', 'https://www.abendzeitung-muenchen.de/muenchen/das-ist-gut/lesen-statt-loeschen-muenchner-feuerwehr-begeistert-kinder-beim-vorlesetag-art-1175147', null, '2026-11-23 12:30+01'),
+
+('Kultur', 'Plätzchen backen für Menschen ohne Zuhause',
+ 'Die Obdachlosenhilfe Aktion Brücke sucht Menschen, die Weihnachtsplätzchen backen. Verteilt werden sie an jedem Adventssonntag an fünf Stellen in München.',
+ 'Wer mitmachen will, backt zu Hause und schickt die Plätzchen an Aktion Brücke in Germering oder bringt sie dienstags und samstags vorbei. Ganze Nüsse und Alkohol im Teig sollen weggelassen werden. Auch Geldspenden helfen: Geplant sind rund 2.000 Weihnachtsgeschenke und eine Feier für 500 Gäste.',
+ 'Abendzeitung München', 'https://www.abendzeitung-muenchen.de/muenchen/das-ist-gut/fuer-den-guten-zweck-fleissige-weihnachtsbaeckerinnen-und-weihnachtsbaecker-gesucht-art-1171108', null, '2026-11-15 19:45+01'),
+
+('Kultur', 'Neues Zuhause für die letzten Wildpferde',
+ 'Der Tierpark Hellabrunn bekommt 100.000 Euro für ein neues Gehege der Przewalski-Pferde. Im Juni kam dort das erste Fohlen seit zehn Jahren zur Welt.',
+ 'Przewalski-Pferde gelten als die letzten echten Wildpferde und sind stark bedroht. Bisher teilten sie sich ihr Gehege mit Trampeltieren, deshalb konnte keine der beiden Arten Nachwuchs bekommen. Mit der Spende der Stadtsparkasse wird die Anlage jetzt umgebaut, eine neue Zuchtgruppe gibt es schon.',
+ 'Abendzeitung München', 'https://www.abendzeitung-muenchen.de/muenchen/das-ist-gut/wilde-hoffnung-von-muenchens-tierpark-hellabrunn-ueppiger-scheck-rettet-die-letzten-wildpferde-der-welt-art-1164526', 19, '2026-10-10 14:00+02'),
+
+('Sport', 'Hunde im Freibad: 900 Fellnasen, 4.500 Euro für den Tierschutz',
+ 'Zum Saisonende durften Hunde im Dante- und im Ungererbad schwimmen, rund 900 waren dabei. Die Stadtwerke spenden die gesamten Einnahmen an den Tierschutzverein.',
+ 'Die Hundebadetage gab es 2026 schon zum neunten Mal. An fünf Tagen im September konnten Hunde und ihre Menschen in ausgewählten Becken planschen. Die kompletten 4.500 Euro Eintritt gehen an den Tierschutzverein München.',
+ 'Abendzeitung München', 'https://www.abendzeitung-muenchen.de/muenchen/das-ist-gut/swm-spenden-hundebadetage-einnahmen-an-tierschutzverein-art-1169045', null, '2026-10-28 14:00+01'),
+
+('Wissenschaft', 'Mensa und Bibliothek für den Raumfahrt-Campus',
+ 'Der Luft- und Raumfahrtcampus der TUM in Ottobrunn-Taufkirchen hat jetzt eine Mensa, eine Bibliothek und neue Lernräume. So wird aus dem Standort ein richtiger Campus.',
+ 'Erst vor rund einem Jahr wurden dort die Lehrgebäude mit elf Hörsälen für etwa 2.500 Studierende eröffnet. Jetzt kommen Orte dazu, an denen man zusammen lernt, isst und sich trifft. Der Campus soll zum größten Luft- und Raumfahrtcampus Europas werden.',
+ 'Technische Universität München', 'https://idw-online.de/de/news880854', null, '2026-11-13 13:00+01'),
+
+('Wissenschaft', 'TUM gehört zu den nachhaltigsten Unis der Welt',
+ 'Im QS-Nachhaltigkeitsranking ist die TUM von Platz 125 auf Platz 34 geklettert. In Deutschland ist sie damit auf Platz 2.',
+ 'Das Ranking bewertet, wie Universitäten mit Umwelt und Gesellschaft umgehen und wie verantwortungsvoll sie geführt werden. Die TUM gehört jetzt zu den Top 10 in der EU. Bis 2030 will sie Nachhaltigkeit fest in der ganzen Uni verankern und klimaneutral werden.',
+ 'Technische Universität München', 'https://idw-online.de/de/news881038', null, '2026-11-17 13:20+01'),
+
+('Wissenschaft', 'Autonome Busse sollen in den Alltag kommen',
+ 'In München hat ein neuer Standort des Deutschen Zentrums Mobilität der Zukunft eröffnet. Unter Leitung der TUM wird erforscht, wie selbstfahrende Busse ganz normal im Nahverkehr fahren können.',
+ 'Im Projekt RISE geht es um alles, was dafür nötig ist: Technik, Organisation und Regeln. Gefördert wird es von Oktober 2026 bis September 2029. Ziel ist, dass autonome Busse nicht nur getestet werden, sondern regulär Fahrgäste mitnehmen.',
+ 'Technische Universität München', 'https://idw-online.de/de/news880583', null, '2026-11-10 13:30+01'),
+
+('Politik', 'Hep Monatzeder ist jetzt Ehrenbürger',
+ 'Der frühere Bürgermeister Hep Monatzeder hat die höchste Auszeichnung der Stadt bekommen. Er hat sich lange fürs Radfahren und für Münchens Partnerstadt Harare eingesetzt.',
+ 'Oberbürgermeister Dominik Krause hat Monatzeder im Rathaus das Ehrenbürgerrecht überreicht. In seiner Amtszeit stieg der Anteil des Radverkehrs in München deutlich, heute liegt er bei über 20 Prozent. Die Städtepartnerschaft mit Harare feiert 2026 ihr 30-jähriges Bestehen.',
+ 'Landeshauptstadt München', 'https://stadt.muenchen.de/news/hep-monatzeder-wird-muenchner-ehrenbuerger.html', null, '2026-11-19 10:00+01')
+) as v(category, title, summary, body, source, source_url, district_id, published_at)
+where not exists (select 1 from public.news n where n.title = v.title);

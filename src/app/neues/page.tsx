@@ -20,6 +20,7 @@ type Filter = (typeof FILTERS)[number];
 function inDistrict(n: News, districtId: number | null) {
   const d = DISTRICTS.find((x) => x.id === districtId);
   if (!d) return false;
+  if (n.district_id === d.id) return true;
   const text = `${n.title} ${n.summary} ${n.body ?? ""}`.toLowerCase();
   return [d.name, d.short].some((s) => text.includes(s.toLowerCase()));
 }
