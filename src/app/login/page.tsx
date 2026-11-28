@@ -102,13 +102,16 @@ export default function LoginPage() {
         Mit Google anmelden
       </button>
 
-      <div className="mt-auto flex flex-col items-center pt-2 text-[15px]">
+      <div className="mt-auto flex flex-col items-center gap-1 pt-2 text-[15px]">
         <span>
           Noch kein Konto?{" "}
           <Link href="/registrieren" className="font-bold text-[#1D5FBF]">
             Registrieren
           </Link>
         </span>
+        <Link href="/" className="flex min-h-11 items-center text-sm text-[#555B66] underline">
+          Erstmal nur umschauen
+        </Link>
       </div>
     </form>
   );

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useDistrict } from "@/components/district-provider";
 import { IconBike, IconCloud, IconPlace, IconStar, IconSun } from "@/components/icons";
+import { StadtwunderCard } from "@/components/stadtwunder-card";
 import { SunArcLarge } from "@/components/sun-arc";
 import { districtShort } from "@/lib/districts";
 import type { WunderData } from "@/lib/types";
@@ -24,6 +25,7 @@ export default function WunderPage() {
     return (
       <div className="flex flex-col gap-3.5">
         <Title />
+        <StadtwunderCard />
         <div className="h-[260px] animate-pulse rounded-3xl bg-[#17396E]/30" />
         <div className="h-[300px] animate-pulse rounded-3xl bg-white" />
       </div>
@@ -35,6 +37,7 @@ export default function WunderPage() {
   return (
     <div className="flex flex-col gap-3.5">
       <Title />
+      <StadtwunderCard />
 
       {/* Himmel über München */}
       <section className="flex flex-col gap-2.5 rounded-3xl bg-[#17396E] p-[18px] text-white">

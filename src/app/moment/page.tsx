@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
+import { markDone } from "@/components/daily-progress";
 import { useDistrict } from "@/components/district-provider";
 import { IconCamera, IconCheck, IconShield } from "@/components/icons";
 import { districtShort } from "@/lib/districts";
@@ -10,6 +11,8 @@ import type { Moment } from "@/lib/types";
 import { compressImage, imageUrl, timeAgo, todayMunich } from "@/lib/utils";
 
 type Phase = "idle" | "sending" | "checking" | "rejected" | "done";
+/** Ohne Konto: Tageslimit pro Gerät */
+const POSTED_KEY = "minga.moment.day";
 
 export default function MomentPage() {
   const { districtId } = useDistrict();
@@ -37,9 +40,13 @@ export default function MomentPage() {
       .then(({ data }) => setMoments((data as Moment[]) ?? []));
   }, []);
 
-  // 1 Moment pro Tag – geprüft am Konto (abgelehnte Momente zählen nicht)
+  // 1 Moment pro Tag – mit Konto am Konto geprüft (abgelehnte zählen nicht), ohne Konto pro Gerät
   useEffect(() => {
-    if (!session) return;
+    if (!session) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setPostedToday(localStorage.getItem(POSTED_KEY) === todayMunich());
+      return;
+    }
     getSupabase()
       .from("moments")
       .select("id", { count: "exact", head: true })
@@ -116,7 +123,9 @@ export default function MomentPage() {
       }
 
       if (!anon && name.trim()) localStorage.setItem("minga.name", name.trim());
+      if (!session) localStorage.setItem(POSTED_KEY, todayMunich());
       setPostedToday(true);
+      markDone("photo");
       setMoments((ms) => [
         { id, district_id: districtId, text, author_name: author, image_path, hearts: 0, created_at: new Date().toISOString(), day: todayMunich() },
         ...ms,

@@ -14,8 +14,8 @@ Design & Konzept: [`Design/`](Design/) (Projektinfo, Designentscheidungen, klick
 | **Stadtwunder** | Sonnenbogen (live, Open-Meteo), Radverkehr (Open Data, Fallback Demo), Isar, Spielplätze, Freizeit |
 | **Moment** | Eigenen Moment (Text + Foto, anonym oder mit Name) teilen, KI-Prüfung, „KI-geprüft“-Badge |
 
-Login ist Pflicht: Wer nicht angemeldet ist, landet auf dem Login (E-Mail/Passwort oder Google).
-Über den Avatar oben rechts geht's zu Profil (Statistik, Streak, Abzeichen, „Meine Momente“) und Einstellungen.
+Login ist optional: Ohne Konto wählt man beim ersten Öffnen sein Viertel und kann alles nutzen (Moment des Tages: 1 pro Gerät und Tag).
+Mit Konto (Avatar oben rechts) gibt's Profil mit Statistik, Streak, Abzeichen, „Meine Momente“ und Einstellungen; das Moment-Limit gilt dann pro Konto.
 
 | Screen | Route |
 |---|---|

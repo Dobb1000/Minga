@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { CATEGORY, sourceInitials } from "@/lib/theme";
 import type { News } from "@/lib/types";
 import { timeAgo } from "@/lib/utils";
+import { markDone } from "./daily-progress";
 import { IconChevronLeft, IconChevronRight, IconExternal, IconShare } from "./icons";
 import { NewsImage } from "./news-image";
 
@@ -26,6 +27,9 @@ export function ArticleViewer({
   const [dragging, setDragging] = useState(false);
   const count = items.length;
   const idx = Math.max(0, Math.min(index, count - 1));
+
+  // Tagesfortschritt: eine gute Nachricht gelesen
+  useEffect(() => markDone("news"), []);
 
   useEffect(() => {
     const el = ref.current;
