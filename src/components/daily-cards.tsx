@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getSupabase } from "@/lib/supabase/client";
 import { setTaskDone, useDailyDone } from "./daily-progress";
 
@@ -14,6 +14,7 @@ export function DailyFact() {
   const supabase = getSupabase();
   const [fact, setFact] = useState<{ text: string; source: string | null } | null>(null);
   const read = useDailyDone().includes("fact");
+  const ref = useRef<HTMLElement>(null);
 
   useEffect(() => {
     supabase
@@ -28,22 +29,39 @@ export function DailyFact() {
       });
   }, [supabase]);
 
+  // Automatisch abhaken, sobald der Fakt beim Runterscrollen kurz ganz zu sehen war
+  useEffect(() => {
+    const el = ref.current;
+    if (!fact || read || !el) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        clearTimeout(timer);
+        if (entry.intersectionRatio >= 0.8) timer = setTimeout(() => setTaskDone("fact", true), 1200);
+      },
+      { threshold: [0, 0.8] },
+    );
+    io.observe(el);
+    return () => {
+      clearTimeout(timer);
+      io.disconnect();
+    };
+  }, [fact, read]);
+
   if (!fact) return null;
 
   return (
-    <section className="flex flex-col gap-3 rounded-[22px] bg-white p-4">
-      <div className="text-[13px] font-semibold text-[#555B66]">Fakt des Tages</div>
+    <section ref={ref} className="flex flex-col gap-3 rounded-[22px] bg-white p-4">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[13px] font-semibold text-[#555B66]">Fakt des Tages</span>
+        {read && (
+          <span className="minga-reveal rounded-full bg-[#DFF2E8] px-2.5 py-0.5 text-[12px] font-bold text-[#12513A]">
+            Gelesen ✓
+          </span>
+        )}
+      </div>
       <p className="text-[17px] leading-snug font-semibold">{fact.text}</p>
       {fact.source && <div className="text-[13px] text-[#555B66]">Quelle: {fact.source}</div>}
-      <button
-        onClick={() => setTaskDone("fact", !read)}
-        aria-pressed={read}
-        className={`min-h-11 rounded-full px-4 text-[15px] font-bold transition ${
-          read ? "bg-[#DFF2E8] text-[#12513A]" : "bg-[#FFC81E] text-[#15161A]"
-        }`}
-      >
-        {read ? "Gelesen ✓" : "Gelesen"}
-      </button>
     </section>
   );
-}
+}
