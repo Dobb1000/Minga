@@ -434,7 +434,6 @@ function SmileSheet({ districtId, onClose }: { districtId: number; onClose: () =
       ]
     : [];
   const raw = parts.reduce((sum, p) => sum + p.value, 0);
-  const capped = raw > 100;
   const C = 2 * Math.PI * 70;
 
   return (
@@ -505,19 +504,6 @@ function SmileSheet({ districtId, onClose }: { districtId: number; onClose: () =
                   <span className="font-display text-lg font-extrabold">{i === 0 ? "" : "+"}{p.value} %</span>
                 </div>
               ))}
-            </div>
-            <p className="text-center text-sm text-[#555B66]">
-              {capped
-                ? `Zusammen ${raw} % – mehr als 100 % geht nicht, ${districtShort(districtId)} strahlt heute voll! 🎉`
-                : `50 + ${raw - 50} = ${today.score} %`}
-            </p>
-
-            <div className="flex flex-col gap-2 rounded-[18px] border border-[#FFE48A] bg-[#FFF8E1] p-3.5">
-              <span className="text-[15px] font-bold">So bringst du dein Viertel zum Lächeln</span>
-              <span className="text-sm leading-snug">📸 Teil einen schönen Moment (+6 %)</span>
-              <span className="text-sm leading-snug">✅ Schaff die Tageschallenge (+2 %)</span>
-              <span className="text-sm leading-snug">❤️ Verteil Herzen an Momente (10 Herzen = +1 %)</span>
-              <span className="text-xs text-[#555B66]">Gezählt wird nur, was heute in {districtShort(districtId)} passiert. Um Mitternacht startet jedes Viertel wieder bei 50 %.</span>
             </div>
           </>
         )}
