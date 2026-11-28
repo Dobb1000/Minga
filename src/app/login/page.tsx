@@ -13,6 +13,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [forgotBusy, setForgotBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
 
@@ -36,12 +37,27 @@ export default function LoginPage() {
   async function forgot() {
     setError(null);
     setInfo(null);
-    if (!email.trim()) return setError("Gib zuerst oben deine E-Mail ein.");
-    const { error } = await getSupabase().auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${location.origin}/einstellungen?passwort=neu`,
-    });
-    if (error) return setError(authError(error.message));
-    setInfo("Wir haben dir einen Link zum Zurücksetzen geschickt.");
+    if (forgotBusy) return;
+
+    const recipient = email.trim();
+    if (!recipient) return setError("Gib zuerst oben deine E-Mail ein.");
+
+    setForgotBusy(true);
+    try {
+      const publicUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || location.origin;
+      const { error } = await getSupabase().auth.resetPasswordForEmail(recipient, {
+        redirectTo: `${publicUrl}/einstellungen?passwort=neu`,
+      });
+      if (error) {
+        setError(authError(error.message));
+      } else {
+        setInfo("Wir haben dir einen Link zum Zurücksetzen geschickt. Schau auch im Spamordner nach.");
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Die E-Mail konnte nicht versendet werden.");
+    } finally {
+      setForgotBusy(false);
+    }
   }
 
   async function oauth(provider: "google") {
@@ -80,8 +96,13 @@ export default function LoginPage() {
           onChange={(e) => setPassword(e.target.value)}
           required
         />
-        <button type="button" onClick={forgot} className="flex min-h-8 items-center self-end text-sm font-semibold text-[#1D5FBF]">
-          Passwort vergessen?
+        <button
+          type="button"
+          onClick={forgot}
+          disabled={forgotBusy}
+          className="flex min-h-8 items-center self-end text-sm font-semibold text-[#1D5FBF] disabled:opacity-60"
+        >
+          {forgotBusy ? "Wird gesendet …" : "Passwort vergessen?"}
         </button>
       </div>
 

@@ -42,10 +42,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await loadProfile(data.session?.user.id);
       setLoading(false);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s);
       // nicht im Callback awaiten (Supabase-Empfehlung)
       setTimeout(() => loadProfile(s?.user.id), 0);
+
+      if (event === "PASSWORD_RECOVERY" && location.pathname !== "/einstellungen") {
+        location.replace("/einstellungen?passwort=neu");
+      }
     });
     return () => sub.subscription.unsubscribe();
   }, [supabase, loadProfile]);

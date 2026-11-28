@@ -66,6 +66,7 @@ export function authError(msg: string) {
     return "Dieser Login ist noch nicht eingerichtet – nimm vorerst E-Mail und Passwort.";
   if (m.includes("password should be")) return "Das Passwort ist zu kurz (mind. 8 Zeichen).";
   if (m.includes("email not confirmed")) return "Bitte bestätige zuerst deine E-Mail.";
-  if (m.includes("rate limit")) return "Zu viele Versuche – warte kurz und probier's nochmal.";
+  if (m.includes("rate limit") || m.includes("too many requests") || m.includes("for security purposes"))
+    return "Zu viele Versuche – warte kurz und probier's nochmal.";
   return msg;
 }
