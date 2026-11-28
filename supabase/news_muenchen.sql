@@ -1,6 +1,7 @@
 -- Echte gute Nachrichten aus München (Stand 28.11.2026) – Abendzeitung „Das ist gut“, TUM, LMU, Stadt München (SZ/Tagesschau/BR waren für mich nicht abrufbar)
 -- Ausführen: Supabase Dashboard → SQL Editor → einfügen → Run
 -- Doppelt ausführen ist ok: schon vorhandene Titel werden übersprungen.
+-- Danach: Admin → Inhalte → Nachrichten → „Alle News von der KI prüfen“ (bis dahin sind neue News versteckt).
 -- Optional vorher die Platzhalter aus seed.sql entfernen:
 -- delete from public.news where source_url is null;
 

@@ -13,6 +13,8 @@ export function useNews() {
     getSupabase()
       .from("news")
       .select("*")
+      // nur von der KI freigegebene News (Admins dürften per RLS sonst auch wartende/abgelehnte sehen)
+      .eq("status", "approved")
       .order("published_at", { ascending: false })
       .limit(40)
       .then(({ data }) => {

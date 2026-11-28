@@ -505,6 +505,13 @@
       "verify_jwt": false,
       "import_map": "./functions/moderate-post/deno.json",
       "entrypoint": "./functions/moderate-post/index.ts"
+    },
+    "moderate-news": {
+      "enabled": true,
+      // Prüft selbst, ob ein Admin aufruft (siehe index.ts)
+      "verify_jwt": false,
+      "import_map": "./functions/moderate-news/deno.json",
+      "entrypoint": "./functions/moderate-news/index.ts"
     }
   }
 }

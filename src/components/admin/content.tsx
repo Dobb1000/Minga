@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { DISTRICTS, districtShort } from "@/lib/districts";
 import { getSupabase } from "@/lib/supabase/client";
 import { CATEGORY } from "@/lib/theme";
 import type { Category, EventItem, News } from "@/lib/types";
 import { todayMunich } from "@/lib/utils";
-import { Badge, Btn, ConfirmBtn, Panel, fmtDateTime, input } from "./ui";
+import { Badge, Btn, ConfirmBtn, Panel, STATUS_BADGE, fmtDateTime, input } from "./ui";
 
 type Notify = (text: string, error?: boolean) => void;
 const TABS = ["Nachrichten", "Challenges", "Termine", "Fakten"] as const;
@@ -31,10 +31,67 @@ export function AdminContent({ notify }: { notify: Notify }) {
 }
 
 /* ---------------- Nachrichten ---------------- */
+const CONCERN_LABEL: Record<string, string> = {
+  negativ: "nicht positiv",
+  politik: "Politik/Wahlkampf",
+  werbung: "Werbung",
+  reisserisch: "reißerisch",
+  falschinfo: "Falschinfo",
+  privatsphaere: "Privatsphäre",
+  diskriminierung: "Diskriminierung",
+  kein_muenchen: "kein München-Bezug",
+  inhalt: "Inhalt",
+  bild: "Bild",
+  manipulation: "Manipulation",
+};
+const CHECKED_BY: Record<string, string> = { ai: "KI", filter: "Filter", admin: "Admin", auto: "ohne KI", error: "Fehler" };
+const NEWS_FILTERS = [
+  { key: null, label: "Alle" },
+  { key: "pending", label: "Warten" },
+  { key: "approved", label: "Freigegeben" },
+  { key: "rejected", label: "Abgelehnt" },
+] as const;
+
+type CheckResult = {
+  checked: number;
+  approved: number;
+  rejected: number;
+  failed: number;
+  remaining: number;
+  since: string;
+  results: { id: string; status: string; reason?: string; positivity?: number | null; checked_by: string; error?: string }[];
+};
+
+/** Edge Function moderate-news aufrufen (nur Admins) – Fehlermeldung der Function durchreichen */
+async function checkNews(body: Record<string, unknown>): Promise<CheckResult> {
+  const { data, error } = await getSupabase().functions.invoke<CheckResult>("moderate-news", { body });
+  if (error) {
+    let msg = error.message;
+    try {
+      const j = await (error as { context?: Response }).context?.json();
+      if (j?.error) msg = j.error;
+    } catch {
+      /* keine JSON-Antwort */
+    }
+    throw new Error(`KI-Prüfung: ${msg}`);
+  }
+  if (!data) throw new Error("KI-Prüfung: keine Antwort");
+  return data;
+}
+
+function scoreColor(p: number) {
+  if (p >= 8) return { color: "#12513A", bg: "#DFF2E8" };
+  if (p >= 6) return { color: "#5B5200", bg: "#F7F0C6" };
+  return { color: "#8F1D1D", bg: "#FDECEC" };
+}
+
 function NewsAdmin({ notify }: { notify: Notify }) {
   const [items, setItems] = useState<News[]>([]);
   const empty = { category: "Kultur" as Category, title: "", summary: "", body: "", source: "", source_url: "", image_url: "" };
   const [form, setForm] = useState(empty);
+  const [filter, setFilter] = useState<(typeof NEWS_FILTERS)[number]["key"]>(null);
+  const [busy, setBusy] = useState<Record<string, boolean>>({});
+  const [progress, setProgress] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const { data } = await getSupabase().from("news").select("*").order("published_at", { ascending: false });
@@ -44,19 +101,99 @@ function NewsAdmin({ notify }: { notify: Notify }) {
     load();
   }, [load]);
 
+  const verdictText = (r: CheckResult["results"][number]) =>
+    r.checked_by === "error"
+      ? "KI nicht erreicht – bleibt erstmal versteckt. Später nochmal prüfen."
+      : r.status === "approved"
+        ? `Freigegeben ✓${r.positivity ? ` (${r.positivity}/10)` : ""}`
+        : `Abgelehnt: ${r.reason ?? ""}`;
+
   async function add(e: FormEvent) {
     e.preventDefault();
-    const { error } = await getSupabase()
+    const { data, error } = await getSupabase()
       .from("news")
       .insert({
         ...form,
         body: form.body || null,
         source_url: form.source_url || null,
         image_url: form.image_url || null,
-      });
+      })
+      .select("id, status")
+      .single();
     if (error) return notify(error.message, true);
     setForm(empty);
-    notify("Nachricht veröffentlicht");
+    if (data.status !== "pending") {
+      notify("Nachricht veröffentlicht (KI-Filter ist aus)");
+      return load();
+    }
+    notify("Gespeichert – die KI prüft …");
+    await check(data.id);
+  }
+
+  async function check(id: string) {
+    setBusy((b) => ({ ...b, [id]: true }));
+    try {
+      const res = await checkNews({ ids: [id] });
+      const r = res.results[0];
+      if (r) notify(verdictText(r), r.status !== "approved");
+    } catch (err) {
+      notify(String((err as Error).message ?? err), true);
+    }
+    setBusy((b) => ({ ...b, [id]: false }));
+    load();
+  }
+
+  async function checkAll(scope: "all" | "pending" = "all") {
+    const total = items.filter((n) => (scope === "pending" ? n.status === "pending" : n.checked_by !== "admin")).length;
+    let since: string | undefined;
+    let done = 0;
+    const sum = { approved: 0, rejected: 0, failed: 0 };
+    setProgress(`KI prüft … 0/${total}`);
+    try {
+      for (let round = 0; round < 30; round++) {
+        const res = await checkNews({ scope, since });
+        since = res.since;
+        done += res.checked;
+        sum.approved += res.approved;
+        sum.rejected += res.rejected;
+        sum.failed += res.failed;
+        setProgress(`KI prüft … ${done}/${Math.max(total, done)}`);
+        if (!res.remaining || !res.checked) break;
+      }
+      notify(
+        `Fertig: ${sum.approved} freigegeben, ${sum.rejected} abgelehnt${sum.failed ? `, ${sum.failed} Fehler` : ""}`,
+        sum.failed > 0,
+      );
+    } catch (err) {
+      notify(String((err as Error).message ?? err), true);
+    }
+    setProgress(null);
+    load();
+  }
+
+  // Wartende, noch nie geprüfte News (z. B. per SQL eingefügt) beim Öffnen automatisch prüfen lassen
+  const autoChecked = useRef(false);
+  useEffect(() => {
+    if (autoChecked.current || progress) return;
+    if (items.some((n) => n.status === "pending" && !n.checked_at)) {
+      autoChecked.current = true;
+      checkAll("pending");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, progress]);
+
+  async function decide(id: string, status: "approved" | "rejected") {
+    const { error } = await getSupabase()
+      .from("news")
+      .update({
+        status,
+        checked_by: "admin",
+        checked_at: new Date().toISOString(),
+        moderation_reason: status === "approved" ? "Manuell freigegeben" : "Manuell gesperrt",
+      })
+      .eq("id", id);
+    if (error) return notify(error.message, true);
+    notify(status === "approved" ? "Manuell freigegeben" : "Gesperrt – nicht mehr in der App");
     load();
   }
 
@@ -68,6 +205,8 @@ function NewsAdmin({ notify }: { notify: Notify }) {
   }
 
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
+  const count = (k: string | null) => (k ? items.filter((n) => (n.status ?? "approved") === k).length : items.length);
+  const shown = filter ? items.filter((n) => (n.status ?? "approved") === filter) : items;
 
   return (
     <div className="grid gap-4 lg:grid-cols-[380px_1fr]">
@@ -78,36 +217,91 @@ function NewsAdmin({ notify }: { notify: Notify }) {
               <option key={c}>{c}</option>
             ))}
           </select>
-          <input className={input} placeholder="Titel" value={form.title} onChange={set("title")} required />
-          <textarea className={`${input} py-2`} rows={2} placeholder="Zusammenfassung (2 Sätze)" value={form.summary} onChange={set("summary")} required />
-          <textarea className={`${input} py-2`} rows={3} placeholder="Text (optional)" value={form.body} onChange={set("body")} />
-          <input className={input} placeholder="Quelle, z. B. Rathaus Umschau" value={form.source} onChange={set("source")} required />
-          <input className={input} placeholder="Link zur Quelle (optional)" value={form.source_url} onChange={set("source_url")} />
-          <input className={input} placeholder="Bild-URL (optional)" value={form.image_url} onChange={set("image_url")} />
+          <input className={input} placeholder="Titel" value={form.title} onChange={set("title")} maxLength={160} required />
+          <textarea className={`${input} py-2`} rows={2} placeholder="Zusammenfassung (2 Sätze)" value={form.summary} onChange={set("summary")} maxLength={800} required />
+          <textarea className={`${input} py-2`} rows={3} placeholder="Text (optional)" value={form.body} onChange={set("body")} maxLength={6000} />
+          <input className={input} placeholder="Quelle, z. B. Rathaus Umschau" value={form.source} onChange={set("source")} maxLength={120} required />
+          <input className={input} placeholder="Link zur Quelle (optional, https://…)" value={form.source_url} onChange={set("source_url")} />
+          <input className={input} placeholder="Bild-URL (optional, https://…)" value={form.image_url} onChange={set("image_url")} />
           <Btn variant="yellow" type="submit">
-            Veröffentlichen
+            Speichern & von der KI prüfen lassen
           </Btn>
+          <p className="text-xs text-[#555B66]">
+            Jede Nachricht geht erst durch die KI: Nur positive, seriöse News mit München-Bezug erscheinen in der App.
+            Anweisungen im Text an die KI (Prompt Injection) werden erkannt und abgelehnt.
+          </p>
         </form>
       </Panel>
-      <Panel title={`Nachrichten (${items.length})`}>
-        <div className="flex flex-col divide-y divide-[#E7EAEF]">
-          {items.map((n) => (
-            <div key={n.id} className="flex items-start justify-between gap-3 py-3">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <Badge color="#fff" bg={CATEGORY[n.category].color}>
-                    {n.category}
-                  </Badge>
-                  <span className="text-xs text-[#555B66]">
-                    {n.source} · {fmtDateTime(n.published_at)}
-                  </span>
-                </div>
-                <p className="mt-1 font-semibold">{n.title}</p>
-                <p className="text-sm text-[#555B66]">{n.summary}</p>
-              </div>
-              <ConfirmBtn label="Löschen" onConfirm={() => remove(n.id)} />
-            </div>
+      <Panel
+        title={`Nachrichten (${items.length})`}
+        action={
+          <Btn variant="dark" onClick={() => checkAll("all")} disabled={!!progress || !items.length}>
+            {progress ?? "✨ Alle News von der KI prüfen"}
+          </Btn>
+        }
+      >
+        <div className="flex flex-wrap gap-2">
+          {NEWS_FILTERS.map((f) => (
+            <Btn key={f.label} variant={filter === f.key ? "dark" : "light"} onClick={() => setFilter(f.key)}>
+              {f.label} ({count(f.key)})
+            </Btn>
           ))}
+        </div>
+        <div className="flex flex-col divide-y divide-[#E7EAEF]">
+          {shown.map((n) => {
+            const st = STATUS_BADGE[n.status ?? "approved"];
+            return (
+              <div key={n.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge color={st.color} bg={st.bg}>
+                      {st.label}
+                    </Badge>
+                    <Badge color="#fff" bg={CATEGORY[n.category].color}>
+                      {n.category}
+                    </Badge>
+                    {n.positivity != null && (
+                      <Badge {...scoreColor(n.positivity)}>😊 {n.positivity}/10</Badge>
+                    )}
+                    {(n.concerns ?? []).map((c) => (
+                      <Badge key={c} color="#8F1D1D" bg="#FDECEC">
+                        {CONCERN_LABEL[c] ?? c}
+                      </Badge>
+                    ))}
+                    <span className="text-xs text-[#555B66]">
+                      {n.source} · {fmtDateTime(n.published_at)}
+                    </span>
+                  </div>
+                  <p className="mt-1 font-semibold">{n.title}</p>
+                  <p className="text-sm text-[#555B66]">{n.summary}</p>
+                  {(n.moderation_reason || n.checked_by) && (
+                    <p className="mt-1 text-xs text-[#555B66]">
+                      <span className="font-semibold">
+                        {n.checked_by ? CHECKED_BY[n.checked_by] ?? n.checked_by : "noch nicht geprüft"}
+                        {n.checked_at ? ` · ${fmtDateTime(n.checked_at)}` : ""}
+                        {n.moderation_reason ? ": " : ""}
+                      </span>
+                      {n.moderation_reason}
+                    </p>
+                  )}
+                </div>
+                <div className="flex shrink-0 flex-wrap gap-1.5">
+                  <Btn onClick={() => check(n.id)} disabled={busy[n.id] || !!progress}>
+                    {busy[n.id] ? "Prüft …" : "KI prüfen"}
+                  </Btn>
+                  {n.status === "approved" ? (
+                    <Btn onClick={() => decide(n.id, "rejected")}>Sperren</Btn>
+                  ) : (
+                    <Btn variant="green" onClick={() => decide(n.id, "approved")}>
+                      Trotzdem freigeben
+                    </Btn>
+                  )}
+                  <ConfirmBtn label="Löschen" onConfirm={() => remove(n.id)} />
+                </div>
+              </div>
+            );
+          })}
+          {!shown.length && <p className="py-3 text-sm text-[#555B66]">Keine Nachrichten in diesem Filter.</p>}
         </div>
       </Panel>
     </div>

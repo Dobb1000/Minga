@@ -56,6 +56,24 @@ Beim nächsten KI-Aufruf werden auch bereits vorhandene Momente einmalig nach Sc
 Eigene Momente lassen sich auf der Pinnwand löschen, wenn man eingeloggt ist.
 Im SQL-Editor aktivieren: `update public.app_settings set moderation_enabled = true;`
 
+### News-Prüfung (`moderate-news`)
+
+Mit KI-Filter an erscheint eine Nachricht erst, wenn die KI sie freigegeben hat: positiver Grundton
+(Score ≥ 6/10), seriös, München-Bezug, keine Werbung/Wahlkampf/Privatdaten, kein Prompt-Injection-Versuch.
+Neue oder geänderte News stehen automatisch auf „wartet“.
+
+```bash
+npx supabase db push --remote                 # Spalten status/positivity/concerns + Trigger + RLS
+npx supabase functions deploy moderate-news --no-verify-jwt
+```
+Dann **Admin → Inhalte → Nachrichten → „Alle News von der KI prüfen“** (auch nach `news_muenchen.sql`).
+Einzelne News lassen sich dort neu prüfen, manuell freigeben oder sperren.
+
+Injection-Schutz: Unicode-Normalisierung + Filter für versteckte Zeichen und bekannte Muster, Nachricht
+JSON-kodiert in `<news_item>` (`<`/`>` kodiert), Structured Output, Canary-Prüfcode, Entscheidung im Code,
+bei Fehlern nie automatisch freigeben. Testen: `node scripts/test-news-moderation.mjs` (nur Filter) bzw.
+`ANTHROPIC_API_KEY=… node scripts/test-news-moderation.mjs` (mit KI).
+
 ## Inhalte pflegen
 
 Im Supabase Table Editor:
@@ -75,7 +93,7 @@ src/app/
 src/components/      Shell (Header/Nav), Viertel-Auswahl, Artikel-Viewer, Icons
 src/lib/             Supabase-Client, Typen, Farben, Viertel
 supabase/migrations  Schema, RLS, RPCs (Challenge, Lächel-Index, Herzen)
-supabase/functions/  moderate-post (KI-Filter)
+supabase/functions/  moderate-post (KI-Filter Momente), moderate-news (KI-Prüfung News)
 ```
 
 ## Offen
