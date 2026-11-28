@@ -46,15 +46,34 @@ type NewsRow = {
   checked_by: string | null
 }
 
+/**
+ * Admin-Check mit dem Token des Aufrufers über die Datenbank (is_admin() per PostgREST).
+ * Bewusst NICHT auth.getUser(): das scheitert mit „Session not found“, sobald die Server-Session
+ * beendet wurde (z. B. Abmelden auf einem anderen Gerät), obwohl das Token noch gültig ist.
+ */
+async function adminFromToken(token: string): Promise<string | null> {
+  const asUser = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY") ?? SERVICE_KEY, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+  const { data, error } = await asUser.rpc("is_admin")
+  if (error) console.warn("Admin-Check fehlgeschlagen:", error.message)
+  if (error || data !== true) return null
+  try {
+    const part = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")
+    const payload = JSON.parse(atob(part + "=".repeat((4 - (part.length % 4)) % 4)))
+    return typeof payload.sub === "string" ? payload.sub : null
+  } catch {
+    return null
+  }
+}
+
 /** Nur eingeloggte Admins (oder der Service-Role-Key, z. B. per curl) dürfen prüfen lassen */
 async function isAuthorized(req: Request) {
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim()
   if (!token) return false
   if (token === SERVICE_KEY) return true
-  const { data, error } = await admin.auth.getUser(token)
-  if (error || !data.user) return false
-  const { data: p } = await admin.from("profiles").select("is_admin").eq("id", data.user.id).maybeSingle()
-  return p?.is_admin === true
+  return (await adminFromToken(token)) !== null
 }
 
 async function checkOne(n: NewsRow) {

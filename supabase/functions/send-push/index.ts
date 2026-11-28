@@ -30,15 +30,34 @@ type Target = "me" | "all" | "morning" | "challenge" | "moments"
 const TOPIC: Record<string, string> = { morning: "notify_morning", challenge: "notify_challenge", moments: "notify_moments" }
 type Sub = { id: string; endpoint: string; p256dh: string; auth: string }
 
+/**
+ * Admin-Check mit dem Token des Aufrufers über die Datenbank (is_admin() per PostgREST).
+ * Bewusst NICHT auth.getUser(): das scheitert mit „Session not found“, sobald die Server-Session
+ * beendet wurde (z. B. Abmelden auf einem anderen Gerät), obwohl das Token noch gültig ist.
+ */
+async function adminFromToken(token: string): Promise<string | null> {
+  const asUser = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY") ?? SERVICE_KEY, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+  const { data, error } = await asUser.rpc("is_admin")
+  if (error) console.warn("Admin-Check fehlgeschlagen:", error.message)
+  if (error || data !== true) return null
+  try {
+    const part = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")
+    const payload = JSON.parse(atob(part + "=".repeat((4 - (part.length % 4)) % 4)))
+    return typeof payload.sub === "string" ? payload.sub : null
+  } catch {
+    return null
+  }
+}
+
 /** Eingeloggter Admin (oder Service-Role-Key per curl) → seine User-ID bzw. "service" */
 async function caller(req: Request): Promise<string | null> {
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim()
   if (!token) return null
   if (token === SERVICE_KEY) return "service"
-  const { data, error } = await admin.auth.getUser(token)
-  if (error || !data.user) return null
-  const { data: p } = await admin.from("profiles").select("is_admin").eq("id", data.user.id).maybeSingle()
-  return p?.is_admin === true ? data.user.id : null
+  return adminFromToken(token)
 }
 
 async function subscriptions(target: Target, me: string): Promise<Sub[]> {

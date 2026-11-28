@@ -71,7 +71,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut();
+    // nur dieses Gerät abmelden – sonst fliegen auch Handy, Laptop & Admin-Dashboard raus
+    await supabase.auth.signOut({ scope: "local" });
     setProfile(null);
   }, [supabase]);
 
