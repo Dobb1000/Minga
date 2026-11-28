@@ -1,4 +1,5 @@
 import type { Category, News } from "./types";
+import type { Stadtwunder } from "./stadtwunder";
 
 /**
  * Freie München-Fotos von Wikimedia Commons.
@@ -28,7 +29,6 @@ const BY_CATEGORY: Record<Category, MunichPhoto[]> = {
 };
 
 const NATUR_WORDS = /baum|bäume|park|garten|grün|natur|spielplatz|isar|wiese|blume/i;
-
 function hash(str: string) {
   let h = 5381;
   for (let i = 0; i < str.length; i++) h = (h * 33) ^ str.charCodeAt(i);
@@ -39,6 +39,27 @@ function hash(str: string) {
 export function munichPhoto(news: Pick<News, "id" | "category" | "title">): MunichPhoto {
   const list = NATUR_WORDS.test(news.title) ? NATUR : (BY_CATEGORY[news.category] ?? BY_CATEGORY.Politik);
   return list[hash(news.id) % list.length];
+}
+
+/** Liefert nur für Fakten mit klar passendem Motiv ein Foto. */
+export function stadtwunderPhoto(fact: Pick<Stadtwunder, "id">): MunichPhoto | null {
+  if (
+    ["englischer-garten-groesse", "erholungsflaechen", "englischer-garten-spaziergang", "englischer-garten-viertel", "petuelpark"].includes(
+      fact.id,
+    )
+  ) {
+    return NATUR[hash(fact.id) % NATUR.length];
+  }
+  if (fact.id === "christkindlmarkt-2026" || fact.id === "rathaus-altstadt") {
+    return BY_CATEGORY.Politik[0];
+  }
+  if (fact.id === "glockenspiel") {
+    return BY_CATEGORY.Politik[1];
+  }
+  if (fact.id === "olympiapark") {
+    return BY_CATEGORY.Sport[0];
+  }
+  return null;
 }
 
 const commonsName = (p: MunichPhoto) => encodeURIComponent(p.file.replaceAll(" ", "_"));

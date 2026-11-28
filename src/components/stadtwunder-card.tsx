@@ -5,8 +5,10 @@ import { markDone } from "@/components/daily-progress";
 import { useDistrict } from "@/components/district-provider";
 import { IconExternal } from "@/components/icons";
 import { districtShort } from "@/lib/districts";
-import { KIND_LABEL, stadtwunderForDay, type StadtwunderKind } from "@/lib/stadtwunder";
-import { todayMunich } from "@/lib/utils";
+import { photoPage, photoUrl, stadtwunderPhoto, type MunichPhoto } from "@/lib/munich-photos";
+import { KIND_LABEL, stadtwunderForDay, type Stadtwunder, type StadtwunderKind } from "@/lib/stadtwunder";
+import type { WunderData } from "@/lib/types";
+import { fmt, todayMunich } from "@/lib/utils";
 
 /** Ein Symbol pro Art, im Stil von components/icons.tsx */
 function KindIcon({ kind }: { kind: StadtwunderKind }) {
@@ -53,59 +55,183 @@ function KindIcon({ kind }: { kind: StadtwunderKind }) {
   }
 }
 
-export function StadtwunderCard() {
+function StadtwunderImage({ photo }: { photo: MunichPhoto }) {
+  const [failed, setFailed] = useState(false);
+
+  if (failed) return null;
+
+  return (
+    <div className="relative h-36 bg-[#E3ECFA]">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={photoUrl(photo, 720)}
+        alt=""
+        loading="lazy"
+        onError={() => setFailed(true)}
+        className="absolute inset-0 size-full object-cover"
+      />
+    </div>
+  );
+}
+
+type StadtwunderCardProps = Partial<Pick<WunderData, "babyNames" | "rad" | "isar" | "freizeit">> & {
+  playgroundCount?: number;
+};
+
+export function StadtwunderCard({ babyNames, rad, isar, freizeit, playgroundCount }: StadtwunderCardProps) {
   const { districtId } = useDistrict();
-  const [offset, setOffset] = useState(0);
-  const list = useMemo(() => stadtwunderForDay(todayMunich(), districtId), [districtId]);
+  const [today, setToday] = useState(todayMunich);
+
+  useEffect(() => {
+    const updateDay = () => {
+      const currentDay = todayMunich();
+      setToday((day) => (day === currentDay ? day : currentDay));
+    };
+    const timer = window.setInterval(updateDay, 60_000);
+    window.addEventListener("focus", updateDay);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", updateDay);
+    };
+  }, []);
+
+  const extras = useMemo(() => {
+    const facts: Stadtwunder[] = [];
+    if (babyNames) {
+      facts.push({
+        id: `baby-names-${babyNames.year}`,
+        kind: "wusstest" as const,
+        title: "Die beliebtesten Vornamen Münchens",
+        text: `Im Datenjahr ${babyNames.year} waren ${babyNames.girls.name} (${babyNames.girls.count}) bei Mädchen und ${babyNames.boys.name} (${babyNames.boys.count}) bei Jungen die häufigsten Vornamen unter Münchner Nulljährigen. Gezählt werden Kinder mit Hauptwohnsitz München, nicht zwingend Geburten in München.`,
+        source: "opendata.muenchen.de",
+        url: "https://opendata.muenchen.de/dataset/vornamen-von-neugeborenen",
+        demo: !babyNames.live,
+      });
+    }
+
+    if (rad) {
+      const count = Object.values(rad.stations).flat().reduce((sum, value) => sum + value, 0);
+      if (count > 0) {
+        facts.push({
+          id: "data-radverkehr",
+          kind: "wusstest",
+          title: "Radverkehr an den Zählstellen",
+          text: `${fmt(count)} Radfahrten wurden an den erfassten Zählstellen in der veröffentlichten Woche ${rad.period} gezählt.`,
+          source: "opendata.muenchen.de",
+          url: "https://opendata.muenchen.de/dataset/opendata_raddauerzaehlstellen",
+          demo: !rad.live,
+        });
+      }
+    }
+
+    if (isar) {
+      const temperature = isar.temps.at(-1);
+      if (temperature !== undefined) {
+        facts.push({
+          id: "data-isar",
+          kind: "wusstest",
+          title: "Wassertemperatur der Isar",
+          text: `Der angezeigte letzte Wert beträgt ${temperature.toLocaleString("de-DE")} °C.`,
+          source: "Gewässerkundlicher Dienst Bayern",
+          url: "https://www.gkd.bayern.de/de/fluesse/wassertemperatur",
+          demo: !isar.live,
+        });
+      }
+    }
+
+    if (playgroundCount !== undefined) {
+      facts.push({
+        id: "data-spielplaetze",
+        kind: "wusstest",
+        title: `Spielplätze in ${districtShort(districtId)}`,
+        text: `Für dieses Viertel sind ${fmt(playgroundCount)} öffentliche Spielplätze eingetragen.`,
+        source: "opendata.muenchen.de",
+        url: "https://opendata.muenchen.de/dataset/oeffentliche-spielplaetze-muenchen",
+        demo: true,
+      });
+    }
+
+    if (freizeit) {
+      for (const item of freizeit) {
+        facts.push({
+          id: `data-freizeit-${item.name}`,
+          kind: "wusstest",
+          title: `Besuche: ${item.name}`,
+          text: `Der angezeigte Monatswert liegt bei ${fmt(item.value)} Besuchen (${item.trend > 0 ? "+" : ""}${item.trend} % zum Vorjahresmonat).`,
+          source: "opendata.muenchen.de",
+          url: "https://opendata.muenchen.de/dataset/monatszahlen-freizeit",
+          demo: true,
+        });
+      }
+    }
+
+    return facts;
+  }, [babyNames, rad, isar, playgroundCount, districtId, freizeit]);
+  const list = useMemo(() => stadtwunderForDay(today, districtId, extras), [today, districtId, extras]);
+  const dailyFacts = useMemo(() => list.slice(0, 5), [list]);
 
   // Tagesfortschritt: Stadtwunder des Tages entdeckt
   useEffect(() => markDone("fact"), []);
 
-  if (!list.length) return null;
-  const sw = list[offset % list.length];
-  const chip = sw.kind === "viertel" ? `Aus ${districtShort(districtId)}` : KIND_LABEL[sw.kind];
+  if (!dailyFacts.length) return null;
 
   return (
-    <section className="flex flex-col gap-3 rounded-3xl bg-white p-[18px]" aria-labelledby="stadtwunder-titel">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-[#E3ECFA] text-[#1D5FBF]">
-            <KindIcon kind={sw.kind} />
-          </span>
-          <span className="label-caps text-[#1D5FBF]">Stadtwunder des Tages</span>
-        </div>
-        <span className="shrink-0 rounded-full bg-[#E3ECFA] px-2.5 py-1 text-xs font-semibold text-[#17396E]">
-          {chip}
-        </span>
-      </div>
+    <section className="flex flex-col gap-3" aria-labelledby="stadtwunder-titel">
+      <h2 id="stadtwunder-titel" className="px-1 font-display text-xl font-extrabold">
+        Fakten & Tipps aus München
+      </h2>
+      {dailyFacts.map((fact) => {
+        const chip = fact.kind === "viertel" ? `Aus ${districtShort(districtId)}` : KIND_LABEL[fact.kind];
+        const photo = stadtwunderPhoto(fact);
+        return (
+          <article key={fact.id} className="overflow-hidden rounded-3xl bg-white">
+            {photo && <StadtwunderImage photo={photo} />}
+            <div className="flex flex-col gap-2 px-4 pt-3 pb-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex size-9 items-center justify-center rounded-xl bg-[#E3ECFA] text-[#1D5FBF]">
+                    <KindIcon kind={fact.kind} />
+                  </span>
+                  <span className="label-caps text-[#1D5FBF]">{chip}</span>
+                </div>
+                {fact.demo && (
+                  <span className="shrink-0 rounded-full bg-[#FFF6D6] px-2.5 py-1 text-[11px] font-semibold text-[#8A5A00]">
+                    Demo-Wert
+                  </span>
+                )}
+              </div>
 
-      <div aria-live="polite" className="flex flex-col gap-1.5">
-        <h2 id="stadtwunder-titel" className="font-display text-[22px] leading-tight font-extrabold">
-          {sw.title}
-        </h2>
-        <p className="text-[15px] leading-relaxed">{sw.text}</p>
-      </div>
+              <div className="flex flex-col gap-1">
+                <h3 className="font-display text-lg leading-tight font-extrabold">{fact.title}</h3>
+                <p className="text-sm leading-relaxed">{fact.text}</p>
+              </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <a
-          href={sw.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex min-h-11 items-center gap-1.5 text-[13px] font-semibold text-[#1D5FBF] underline-offset-2 hover:underline"
-        >
-          Quelle: {sw.source}
-          <IconExternal />
-        </a>
-        {list.length > 1 && (
-          <button
-            type="button"
-            onClick={() => setOffset((o) => o + 1)}
-            className="min-h-11 rounded-full bg-[#FFC81E] px-4 text-sm font-bold text-[#15161A]"
-          >
-            Noch ein Stadtwunder
-          </button>
-        )}
-      </div>
+              <a
+                href={fact.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-9 items-center gap-1.5 self-start text-[13px] font-semibold text-[#1D5FBF] underline-offset-2 hover:underline"
+              >
+                Quelle: {fact.source}
+                <IconExternal />
+              </a>
+              {photo && (
+                <p className="text-[11px] text-[#555B66]">
+                  Bild:{" "}
+                  <a
+                    href={photoPage(photo)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-2"
+                  >
+                    {photo.author}, {photo.license}, Wikimedia Commons
+                  </a>
+                </p>
+              )}
+            </div>
+          </article>
+        );
+      })}
     </section>
   );
 }

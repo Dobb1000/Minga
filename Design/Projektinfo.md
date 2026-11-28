@@ -61,11 +61,8 @@ Nachrichten sind meistens negativ, Social Media hält uns mit endlosen Feeds fes
 - Quelle u. a. Rathaus Umschau, von der KI ausgewählt und in zwei Sätzen zusammengefasst
 
 ### Stadtwunder (Open Data)
-- **Himmel über München:** Sonnenbogen mit Sonnenstand, Aufgang, Tageslicht, Untergang, bester Platz
-- **Radverkehr:** 6 Zählstellen umschaltbar, 7-Tage-Balken, Rekordtag hervorgehoben, Wetter-Icons
-- **Isar:** Wassertemperatur mit 7-Tage-Kurve
-- **Spielplätze:** Anzahl im Viertel + Mini-Karte
-- **München war unterwegs:** Besucher in Freizeiteinrichtungen vs. Vorjahr
+- **Fakten & Tipps aus München:** mehrere quellenverlinkte Einträge mit passenden, lizenzierten München-Fotos und Bildnachweis; täglich wechselnde Auswahl aus Traditionen, lokalen Tipps und Zahlen, ergänzt um Radverkehr, Isar, Spielplätze, Freizeitbesuche und aktuelle Münchner Vornamen
+- Nicht live angebundene Werte sind in den Fakten ausdrücklich als **Demo-Wert** gekennzeichnet.
 
 ### Moment des Tages
 - Eigenen Moment schreiben, mit **Bild & Text**, anonym oder mit Namen
@@ -94,8 +91,9 @@ Stadt-Daten über die CKAN-API: `opendata.muenchen.de/api/3/action/datastore_sea
 
 | Karte | Quelle | Endpunkt / ID | Aktualität |
 |---|---|---|---|
-| Himmel | Open-Meteo | `api.open-meteo.com/v1/forecast?latitude=48.137&longitude=11.575&daily=sunrise,sunset,daylight_duration,sunshine_duration&timezone=Europe/Berlin` | live, kein Key |
+| Startseite: Sonnenuntergang | Open-Meteo | `api.open-meteo.com/v1/forecast?latitude=48.137&longitude=11.575&daily=sunrise,sunset,daylight_duration,sunshine_duration&timezone=Europe/Berlin` | live, kein Key |
 | Radverkehr | Raddauerzählstellen – Tageswerte & Wetter | `1c67f607-b14d-4f1d-a0d0-003dcb60f7a1` | monatlich, **nicht live** |
+| Vornamen | Vornamen von Nulljährigen München | [opendata.muenchen.de](https://opendata.muenchen.de/dataset/vornamen-von-neugeborenen) | jährlich; jeweils neuester Jahrgang |
 | Isar | Gewässerkundlicher Dienst Bayern, Messstelle 16005701 | gkd.bayern.de (keine JSON-API) | alle 15 Min. |
 | Spielplätze | Öffentliche Spielplätze München | `845ce3bd-ea80-4623-b51d-a30680175c22` | statisch |
 | Freizeit | Monatszahlen Freizeit | `a5e6f0f9-8428-44a2-8f03-57d88c9ce6bc` | halbjährlich |

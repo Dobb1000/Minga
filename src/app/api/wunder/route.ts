@@ -6,7 +6,9 @@ import type { WunderData } from "@/lib/types";
 const LAT = 48.137;
 const LON = 11.575;
 const RAD_RESOURCE = "1c67f607-b14d-4f1d-a0d0-003dcb60f7a1"; // Raddauerzählstellen – Tageswerte
+const BABY_NAMES_PACKAGE = "vornamen-von-neugeborenen";
 const DAY_SHORT = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+const OPEN_DATA_API = "https://opendata.muenchen.de/api/3/action";
 
 const DEMO: WunderData = {
   weather: { temp: 6, live: false },
@@ -23,6 +25,12 @@ const DEMO: WunderData = {
     days: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
     sunny: [false, true, false, true, true, false, true],
     period: "letzte Woche",
+    live: false,
+  },
+  babyNames: {
+    year: 2025,
+    boys: { name: "Felix", count: 89 },
+    girls: { name: "Emma", count: 81 },
     live: false,
   },
   isar: { temps: [7.4, 7.2, 7.1, 6.9, 6.8, 6.6, 6.4], live: false },
@@ -114,17 +122,53 @@ async function loadRad(): Promise<WunderData["rad"]> {
   };
 }
 
+async function loadBabyNames(): Promise<WunderData["babyNames"]> {
+  const packageResponse = await getJson(
+    `${OPEN_DATA_API}/package_show?id=${BABY_NAMES_PACKAGE}`,
+    60 * 60 * 24,
+  );
+  const resources: { id?: string; name?: string; format?: string }[] = packageResponse?.result?.resources ?? [];
+  const resource = resources
+    .map((item) => ({ ...item, year: Number(item.name?.match(/\d{4}/)?.[0]) }))
+    .filter((item) => item.id && item.year && item.format?.toLowerCase() === "csv")
+    .sort((a, b) => b.year - a.year)[0];
+  if (!resource?.id) throw new Error("kein aktueller Vornamen-Datensatz");
+
+  const url = `${OPEN_DATA_API}/datastore_search?resource_id=${encodeURIComponent(resource.id)}&limit=500`;
+  const response = await getJson(url, 60 * 60 * 24);
+  const records: { vorname?: string; anzahl?: string | number; geschlecht?: string }[] =
+    response?.result?.records ?? [];
+  const leaders: Record<"m" | "w", { name: string; count: number } | null> = { m: null, w: null };
+
+  for (const record of records) {
+    const gender = record.geschlecht;
+    if (gender !== "m" && gender !== "w") continue;
+    const count = Number(record.anzahl);
+    if (!record.vorname || !Number.isFinite(count)) continue;
+    if (!leaders[gender] || count > leaders[gender].count) {
+      leaders[gender] = { name: record.vorname, count };
+    }
+  }
+
+  const boys = leaders.m;
+  const girls = leaders.w;
+  if (!boys || !girls) throw new Error(`unvollständige Vornamen-Daten für ${resource.year}`);
+  return { year: resource.year, boys, girls, live: true };
+}
+
 export async function GET() {
-  const [sw, rad] = await Promise.allSettled([loadSunAndWeather(), loadRad()]);
+  const [sw, rad, babyNames] = await Promise.allSettled([loadSunAndWeather(), loadRad(), loadBabyNames()]);
 
   const data: WunderData = {
     ...DEMO,
     ...(sw.status === "fulfilled" ? sw.value : {}),
     rad: rad.status === "fulfilled" ? rad.value : DEMO.rad,
+    babyNames: babyNames.status === "fulfilled" ? babyNames.value : DEMO.babyNames,
   };
 
   if (sw.status === "rejected") console.warn("[wunder] Open-Meteo:", sw.reason);
   if (rad.status === "rejected") console.warn("[wunder] Raddaten → Demo:", String(rad.reason));
+  if (babyNames.status === "rejected") console.warn("[wunder] Vornamen → letzter Datenstand:", String(babyNames.reason));
 
   return Response.json(data, { headers: { "Cache-Control": "s-maxage=900, stale-while-revalidate=3600" } });
 }

@@ -43,6 +43,12 @@ export type WunderData = {
     period: string;
     live: boolean;
   };
+  babyNames: {
+    year: number;
+    boys: { name: string; count: number };
+    girls: { name: string; count: number };
+    live: boolean;
+  };
   isar: { temps: number[]; live: boolean };
   freizeit: { name: string; value: number; trend: number }[];
 };

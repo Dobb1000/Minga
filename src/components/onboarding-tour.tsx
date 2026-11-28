@@ -30,7 +30,7 @@ const STEPS: Step[] = [
   {
     target: ["progress"],
     title: "Dein Tag",
-    text: "Vier kleine Dinge pro Tag: eine gute Nachricht lesen, die Challenge schaffen, einen Moment teilen und das Stadtwunder entdecken. Die Leiste füllt sich mit.",
+    text: "Vier kleine Dinge pro Tag: eine gute Nachricht lesen, die Challenge schaffen, einen Moment teilen und Münchens Fakten entdecken. Die Leiste füllt sich mit.",
   },
   {
     target: ["moment", "moment-card"],
@@ -47,7 +47,7 @@ const STEPS: Step[] = [
     title: "Alles Weitere findest du unten",
     list: [
       { label: "Neues", color: "#15161A", text: "Gute Nachrichten aus München, kurz erklärt" },
-      { label: "Stadtwunder", color: "#1D5FBF", text: "Jeden Tag ein Stadtwunder und München in Zahlen" },
+      { label: "Stadtwunder", color: "#1D5FBF", text: "Tägliche Fakten, Tipps und Zahlen aus München" },
       { label: "Moment", color: "#B4235A", text: "Teil, was dich heute gefreut hat" },
     ],
   },
@@ -192,10 +192,10 @@ export function OnboardingTour() {
             </svg>
           </span>
           <h2 id="tour-push-title" className="font-display text-[26px] leading-tight font-extrabold">
-            Jeden Morgen ein Stadtwunder?
+            Jeden Morgen München neu entdecken?
           </h2>
           <p className="text-base leading-normal">
-            Um 7:30 Uhr bekommst du eine kurze Nachricht: das Stadtwunder des Tages und deine Tageschallenge. Mehr nicht.
+            Um 7:30 Uhr bekommst du eine kurze Nachricht mit einem München-Fakt und deiner Tageschallenge. Mehr nicht.
           </p>
           <div className="flex items-start gap-3 rounded-[18px] bg-[#F3F5F8] p-3.5">
             <span aria-hidden="true" className="font-display flex size-[38px] shrink-0 items-center justify-center rounded-[10px] bg-[#FFC81E] text-[17px] font-extrabold">

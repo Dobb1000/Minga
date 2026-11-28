@@ -14,6 +14,7 @@ export type Stadtwunder = {
   text: string;
   source: string;
   url: string;
+  demo?: boolean;
   from?: string;
   until?: string;
   districts?: number[];
@@ -142,6 +143,14 @@ export const STADTWUNDER: Stadtwunder[] = [
     source: "oktoberfest.de",
     url: "https://www.oktoberfest.de",
   },
+  {
+    id: "duernbraeu",
+    kind: "tradition",
+    title: "Ein Wirtshaus mit langer Geschichte",
+    text: "Das Dürnbräu bezeichnet sich als älteste Gaststätte Münchens und führt seine eigene Geschichte bis ins Jahr 1487 zurück.",
+    source: "Dürnbräu",
+    url: "https://www.duernbraeu.de/",
+  },
 
   // ---------- Wusstest du? ----------
   {
@@ -167,6 +176,14 @@ export const STADTWUNDER: Stadtwunder[] = [
     text: "An sechs Stellen in der Stadt zählt ein Sensor unter der Straße, wie viele Radlerinnen und Radler vorbeifahren. Die Daten sind für alle offen.",
     source: "opendata.muenchen.de",
     url: "https://opendata.muenchen.de/dataset/opendata_raddauerzaehlstellen",
+  },
+  {
+    id: "englischer-garten-spaziergang",
+    kind: "wusstest",
+    title: "Ein Spaziergang nach Zeitbudget",
+    text: "Für einen kurzen Spaziergang durch den Südteil des Englischen Gartens reichen etwa 1 bis 1,5 Stunden. Bis zum Kleinhesseloher See oder in den ruhigeren Nordteil solltest du 2 bis 3 Stunden einplanen.",
+    source: "muenchen.de",
+    url: "https://www.muenchen.de/sehenswuerdigkeiten/top-sehenswuerdigkeiten/englischer-garten",
   },
 
   // ---------- Aus deinem Viertel ----------
@@ -248,13 +265,17 @@ function hash(str: string) {
  * Die Art des ersten Eintrags wechselt täglich (siehe ROTATION); fehlt eine Art
  * (z. B. kein Eintrag fürs eigene Viertel), kommt zuerst Saisonales dran.
  */
-export function stadtwunderForDay(today: string, districtId: number | null): Stadtwunder[] {
+export function stadtwunderForDay(
+  today: string,
+  districtId: number | null,
+  extras: readonly Stadtwunder[] = [],
+): Stadtwunder[] {
   const dayNumber = Math.floor(Date.parse(`${today}T12:00:00Z`) / 86_400_000);
-  const preferred = ROTATION[dayNumber % ROTATION.length];
+  const preferred = ROTATION[(dayNumber + 1) % ROTATION.length];
   const kinds: StadtwunderKind[] = ["saisonal", "viertel", "tradition", "wusstest"];
   const order = [preferred, ...kinds.filter((k) => k !== preferred)];
 
-  const valid = STADTWUNDER.filter((s) => isValid(s, today, districtId));
+  const valid = [...STADTWUNDER, ...extras].filter((s) => isValid(s, today, districtId));
   const groups = order.map((k) =>
     valid.filter((s) => s.kind === k).sort((a, b) => hash(a.id + today) - hash(b.id + today)),
   );
