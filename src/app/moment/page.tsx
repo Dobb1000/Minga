@@ -5,7 +5,7 @@ import { useAuth } from "@/components/auth-provider";
 import { markDone } from "@/components/daily-progress";
 import { useDistrict } from "@/components/district-provider";
 import { AuthorAvatar } from "@/components/author";
-import { IconCamera, IconCheck, IconHeart, IconShield } from "@/components/icons";
+import { IconCamera, IconHeart, IconShield } from "@/components/icons";
 import { districtShort } from "@/lib/districts";
 import { getSupabase } from "@/lib/supabase/client";
 import { MOMENT_COLS, type Moment } from "@/lib/types";
@@ -354,9 +354,6 @@ export default function MomentPage() {
             <h2 id="pinnwand-titel" className="font-display text-lg font-bold">
               Pinnwand
             </h2>
-            <span className="flex items-center gap-1 text-xs font-semibold text-[#18794E]">
-              <IconCheck size={13} strokeWidth={2.6} /> alle KI-geprüft
-            </span>
           </div>
           <Pinboard
             moments={moments}
