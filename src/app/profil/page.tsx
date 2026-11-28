@@ -34,13 +34,7 @@ export default function ProfilPage() {
     if (!session) return;
     const supabase = getSupabase();
     supabase.rpc("my_stats").then(({ data }) => setStats((data as Stats[] | null)?.[0] ?? null));
-    supabase
-      .from("moments")
-      .select("*")
-      .eq("user_id", session.user.id)
-      .order("created_at", { ascending: false })
-      .limit(30)
-      .then(({ data }) => setMoments((data as Moment[]) ?? []));
+    supabase.rpc("my_moments").then(({ data }) => setMoments((data as Moment[]) ?? []));
   }, [session]);
 
   async function changeAvatar(file: File | undefined) {

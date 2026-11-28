@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { markDone } from "@/components/daily-progress";
 import { useDistrict } from "@/components/district-provider";
+import { AuthorAvatar } from "@/components/author";
 import { IconCamera, IconCheck, IconShield } from "@/components/icons";
 import { districtShort } from "@/lib/districts";
 import { getSupabase } from "@/lib/supabase/client";
-import type { Moment } from "@/lib/types";
+import { MOMENT_COLS, type Moment } from "@/lib/types";
 import { compressImage, imageUrl, timeAgo, todayMunich } from "@/lib/utils";
 
 type Phase = "idle" | "sending" | "checking" | "rejected" | "done";
@@ -34,7 +35,8 @@ export default function MomentPage() {
     setName(localStorage.getItem("minga.name") ?? "");
     getSupabase()
       .from("moments")
-      .select("*")
+      .select(MOMENT_COLS)
+      .eq("status", "approved")
       .order("created_at", { ascending: false })
       .limit(30)
       .then(({ data }) => setMoments((data as Moment[]) ?? []));
@@ -48,12 +50,8 @@ export default function MomentPage() {
       return;
     }
     getSupabase()
-      .from("moments")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", session.user.id)
-      .eq("day", todayMunich())
-      .neq("status", "rejected")
-      .then(({ count }) => setPostedToday((count ?? 0) > 0));
+      .rpc("my_moment_today")
+      .then(({ data }) => setPostedToday(data === true));
   }, [session]);
 
   // Eingeloggt: Standard „anonym“ und Name kommen aus dem Profil/den Einstellungen
@@ -127,7 +125,17 @@ export default function MomentPage() {
       setPostedToday(true);
       markDone("photo");
       setMoments((ms) => [
-        { id, district_id: districtId, text, author_name: author, image_path, hearts: 0, created_at: new Date().toISOString(), day: todayMunich() },
+        {
+          id,
+          district_id: districtId,
+          text,
+          author_name: author ? profile?.name || author : null,
+          author_avatar: author ? (profile?.avatar_path ?? null) : null,
+          image_path,
+          hearts: 0,
+          created_at: new Date().toISOString(),
+          day: todayMunich(),
+        },
         ...ms,
       ]);
       setDraft("");
@@ -217,7 +225,15 @@ export default function MomentPage() {
             </label>
           </div>
 
-          {!anon && (
+          {!anon && profile?.name && (
+            <div className="flex items-center gap-2.5 rounded-xl bg-[#F3F5F8] px-3 py-2.5 text-sm">
+              <AuthorAvatar name={profile.name} avatar={profile.avatar_path} size={32} />
+              <span>
+                Wird geteilt als <strong>{profile.name}</strong>
+              </span>
+            </div>
+          )}
+          {!anon && !profile?.name && (
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -262,8 +278,14 @@ export default function MomentPage() {
           <div className="flex flex-col gap-2 px-4 pt-3.5 pb-4">
             <p className="text-base leading-normal">{m.text}</p>
             <div className="flex items-center justify-between gap-2 text-[13px] text-[#555B66]">
-              <span>
-                {districtShort(m.district_id)} · {m.author_name ?? "anonym"} · {timeAgo(m.created_at)}
+              <span className="flex min-w-0 items-center gap-2">
+                <AuthorAvatar name={m.author_name} avatar={m.author_avatar} />
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold text-[#15161A]">{m.author_name ?? "anonym"}</span>
+                  <span className="block truncate">
+                    {districtShort(m.district_id)} · {timeAgo(m.created_at)}
+                  </span>
+                </span>
               </span>
               <span className="flex shrink-0 items-center gap-1 font-semibold text-[#18794E]">
                 <IconCheck size={14} strokeWidth={2.4} /> KI-geprüft

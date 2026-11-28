@@ -98,14 +98,21 @@ Deno.serve(async (req) => {
         : { approved: false, reason: "Die Prüfung ist gerade nicht erreichbar, versuch's gleich nochmal." }
     }
 
-    const status = verdict.approved ? "approved" : "rejected"
+    if (!verdict.approved) {
+      // Abgelehnt → nichts speichern: Foto und Eintrag löschen
+      if (m.image_path) await admin.storage.from("posts").remove([m.image_path])
+      const { error: delErr } = await admin.from("moments").delete().eq("id", m.id)
+      if (delErr) throw delErr
+      return json({ status: "rejected", reason: verdict.reason })
+    }
+
     const { error: updErr } = await admin
       .from("moments")
-      .update({ status, moderation_reason: verdict.reason || null })
+      .update({ status: "approved", moderation_reason: null })
       .eq("id", m.id)
     if (updErr) throw updErr
 
-    return json({ status, reason: verdict.reason })
+    return json({ status: "approved", reason: verdict.reason })
   } catch (e) {
     console.error(e)
     return json({ error: String(e) }, 500)

@@ -28,7 +28,7 @@ export function Avatar({
         fontSize: Math.round(size * 0.35),
         background: loggedIn ? "#FFC81E" : "#FFFFFF",
         border: `${border}px solid #FFFFFF`,
-        boxShadow: `0 0 0 2px ${loggedIn ? "#FFC81E" : "#D5DAE1"}`,
+        boxShadow: border ? `0 0 0 2px ${loggedIn ? "#FFC81E" : "#D5DAE1"}` : undefined,
       }}
     >
       {!loggedIn ? (

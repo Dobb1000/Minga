@@ -17,6 +17,7 @@ export type Moment = {
   district_id: number | null;
   text: string;
   author_name: string | null;
+  author_avatar: string | null;
   image_path: string | null;
   hearts: number;
   created_at: string;
@@ -60,3 +61,6 @@ export type Profile = {
 };
 
 export type Stats = { moments: number; challenges: number; streak: number; joined: string | null };
+
+/** Öffentlich lesbare Spalten von moments (user_id ist absichtlich nicht dabei) */
+export const MOMENT_COLS = "id,district_id,text,author_name,author_avatar,image_path,hearts,created_at,day";

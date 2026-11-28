@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
+import { AuthorAvatar } from "@/components/author";
 import { useDistrict } from "@/components/district-provider";
 import { IconCheck, IconChevronRight, IconHeart, IconImage, IconSun, IconUp } from "@/components/icons";
 import { NewsImage } from "@/components/news-image";
 import { SunArcSmall } from "@/components/sun-arc";
 import { districtShort } from "@/lib/districts";
 import { getSupabase } from "@/lib/supabase/client";
-import type { EventItem, Moment } from "@/lib/types";
+import { MOMENT_COLS, type EventItem, type Moment } from "@/lib/types";
 import { useNews } from "@/lib/use-news";
 import { useWunder } from "@/lib/use-wunder";
 import { clientId, fmt, imageUrl, todayMunich } from "@/lib/utils";
@@ -136,14 +137,16 @@ function MomentOfTheDay() {
   useEffect(() => {
     getSupabase()
       .from("moments")
-      .select("*")
+      .select(MOMENT_COLS)
+      .eq("status", "approved")
       .order("day", { ascending: false })
       .order("hearts", { ascending: false })
       .limit(1)
       .maybeSingle()
       .then(({ data }) => {
-        setM(data as Moment | null);
-        if (data) setHearted(localStorage.getItem(`minga.heart.${data.id}`) === "1");
+        const moment = data as Moment | null;
+        setM(moment);
+        if (moment) setHearted(localStorage.getItem(`minga.heart.${moment.id}`) === "1");
       });
   }, []);
 
@@ -185,7 +188,8 @@ function MomentOfTheDay() {
           {m ? m.text : "Teil den ersten Moment des Tages!"}
         </span>
         {m && (
-          <span className="text-[13px] text-[#F2D4DF]">
+          <span className="flex items-center gap-2 text-[13px] text-[#F2D4DF]">
+            {m.author_name && <AuthorAvatar name={m.author_name} avatar={m.author_avatar} size={24} />}
             {districtShort(m.district_id)} · {m.author_name ?? "anonym"}
           </span>
         )}
