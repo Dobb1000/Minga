@@ -8,17 +8,11 @@ import { useDistrict } from "@/components/district-provider";
 import { IconCamera } from "@/components/icons";
 import { BackButton, ErrorBox, Field, InfoBox, YellowButton, authError } from "@/components/screen-header";
 import { getSupabase } from "@/lib/supabase/client";
+import { DISTRICTS } from "@/lib/districts";
 import { uploadAvatar } from "@/lib/utils";
 
-/** Auswahl laut Design → Stadtbezirk-ID */
-const CHIPS: { label: string; id: number }[] = [
-  { label: "Schwabing-West", id: 4 },
-  { label: "Maxvorstadt", id: 3 },
-  { label: "Giesing", id: 17 },
-  { label: "Haidhausen", id: 5 },
-  { label: "Sendling", id: 6 },
-  { label: "Neuhausen", id: 9 },
-];
+/** Alle 25 Münchner Stadtbezirke – Kurzname auf dem Chip, voller Name als Tooltip */
+const CHIPS = DISTRICTS.map((d) => ({ id: d.id, label: d.short, full: d.name }));
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -30,7 +24,8 @@ export default function RegisterPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [district, setChoice] = useState<number | null>(CHIPS.some((c) => c.id === districtId) ? districtId : null);
+  const [district, setChoice] = useState<number | null>(districtId);
+  const [query, setQuery] = useState("");
   const [terms, setTerms] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -147,14 +142,26 @@ export default function RegisterPage() {
 
       <div className="flex flex-col gap-2">
         <span className="text-sm font-semibold">Dein Viertel</span>
-        <div className="flex flex-wrap gap-2">
-          {CHIPS.map((c) => {
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Viertel suchen, z. B. Giesing"
+          aria-label="Viertel suchen"
+          className="h-11 rounded-[14px] border border-[#C9CFD8] bg-white px-3.5 text-[15px] outline-none focus:border-[#15161A]"
+        />
+        <div className="flex max-h-[232px] flex-wrap gap-2 overflow-y-auto pr-1">
+          {CHIPS.filter((c) => {
+            const q = query.trim().toLowerCase();
+            return !q || c.full.toLowerCase().includes(q) || c.label.toLowerCase().includes(q) || c.id === district;
+          }).map((c) => {
             const on = district === c.id;
             return (
               <button
                 key={c.id}
                 type="button"
                 aria-pressed={on}
+                title={c.full}
                 onClick={() => setChoice(c.id)}
                 className={`min-h-10 rounded-full border px-3.5 text-sm font-semibold ${
                   on ? "border-[#15161A] bg-[#15161A] text-white" : "border-[#C9CFD8] bg-white text-[#15161A]"
@@ -165,6 +172,9 @@ export default function RegisterPage() {
             );
           })}
         </div>
+        {district && (
+          <span className="text-xs text-[#555B66]">Gewählt: {DISTRICTS.find((d) => d.id === district)?.name}</span>
+        )}
       </div>
 
       <label className="flex cursor-pointer items-start gap-2.5 text-sm leading-snug text-[#3A3F48]">

@@ -11,6 +11,13 @@ export type News = {
   image_url: string | null;
   district_id?: number | null;
   published_at: string;
+  /** KI-Prüfung (moderate-news) – öffentlich kommen nur freigegebene News an */
+  status?: "pending" | "approved" | "rejected";
+  moderation_reason?: string | null;
+  positivity?: number | null;
+  concerns?: string[];
+  checked_by?: "ai" | "filter" | "admin" | "auto" | "error" | null;
+  checked_at?: string | null;
 };
 
 export type Moment = {

@@ -23,7 +23,7 @@ export function AdminSettings({ notify }: { notify: (text: string, error?: boole
       setModeration(!v);
       return notify(error.message, true);
     }
-    notify(v ? "KI-Filter an" : "KI-Filter aus – Momente werden sofort freigegeben");
+    notify(v ? "KI-Filter an" : "KI-Filter aus – neue Momente und News werden sofort freigegeben");
   }
 
   async function reset() {
@@ -37,9 +37,9 @@ export function AdminSettings({ notify }: { notify: (text: string, error?: boole
       <Panel title="KI-Filter">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="font-semibold">Momente vor dem Veröffentlichen von der KI prüfen</p>
+            <p className="font-semibold">Momente und News vor dem Veröffentlichen von der KI prüfen</p>
             <p className="text-sm text-[#555B66]">
-              Aus: Momente erscheinen sofort. An: Die Edge Function <code>moderate-post</code> prüft jeden Moment.
+              Aus: Neues erscheint sofort. An: <code>moderate-post</code> prüft jeden Moment, <code>moderate-news</code> jede Nachricht (positiv, seriös, keine Prompt Injection).
             </p>
           </div>
           {moderation !== null && <Switch label="KI-Filter" checked={moderation} onChange={toggle} />}
