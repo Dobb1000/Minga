@@ -10,6 +10,7 @@ import { BackButton, ErrorBox, Field, InfoBox, YellowButton, authError } from "@
 import { getSupabase } from "@/lib/supabase/client";
 import { DISTRICTS } from "@/lib/districts";
 import { uploadAvatar } from "@/lib/utils";
+import { requestPushAsk } from "@/components/push-ask";
 
 /** Alle 25 Münchner Stadtbezirke – Kurzname auf dem Chip, voller Name als Tooltip */
 const CHIPS = DISTRICTS.map((d) => ({ id: d.id, label: d.short, full: d.name }));
@@ -66,6 +67,7 @@ export default function RegisterPage() {
     }
     await refreshProfile();
     setDistrict(district);
+    requestPushAsk(); // auf dem nächsten Screen fragen, ob Push-Benachrichtigungen gewünscht sind
     router.push("/profil");
   }
 

@@ -5,6 +5,8 @@ import { districtShort } from "@/lib/districts";
 import { useAuth } from "./auth-provider";
 import { useDistrict } from "./district-provider";
 import { IconCheck } from "./icons";
+import { PushAskCard, answerYes, markPushAsked, pushAskedRecently } from "./push-ask";
+import { getPushState } from "@/lib/push";
 
 /**
  * Einführung beim ersten Öffnen: gelbe Kreise zeigen, wo was ist.
@@ -87,6 +89,8 @@ export function OnboardingTour() {
   const [box, setBox] = useState<Rect | null>(null);
   const [frame, setFrame] = useState<Rect | null>(null);
   const [vh, setVh] = useState(0);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushNote, setPushNote] = useState<string | null>(null);
   const primary = useRef<HTMLButtonElement>(null);
 
   // Start: erst wenn ein Viertel gewählt ist und die Startseite ihre Inhalte geladen hat
@@ -152,19 +156,29 @@ export function OnboardingTour() {
     localStorage.setItem(KEY, "1");
     setPhase("off");
   };
-  const next = () => (i + 1 < steps.length ? setI(i + 1) : setPhase("push"));
+  const next = async () => {
+    if (i + 1 < steps.length) return setI(i + 1);
+    // Push nur anbieten, wenn es auf diesem Gerät geht und noch nicht eingerichtet/abgefragt ist
+    const state = await getPushState();
+    if (state === "off" && !pushAskedRecently()) setPhase("push");
+    else finish();
+  };
   const finish = () => {
     localStorage.setItem(KEY, "1");
     setPhase("done");
   };
   const enablePush = async () => {
-    localStorage.setItem("minga.notify_morning", "1");
-    if (session) updateProfile({ notify_morning: true });
-    try {
-      if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission();
-    } catch {
-      /* Browser ohne Benachrichtigungen: egal */
-    }
+    setPushBusy(true);
+    const err = await answerYes(() => {
+      localStorage.setItem("minga.notify_morning", "1");
+      if (session) updateProfile({ notify_morning: true });
+    });
+    setPushBusy(false);
+    if (err) setPushNote(err);
+    else finish();
+  };
+  const pushLater = () => {
+    markPushAsked();
     finish();
   };
 
@@ -181,41 +195,11 @@ export function OnboardingTour() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-labelledby="tour-push-title"
+          aria-labelledby="push-ask-title"
           className="absolute flex flex-col gap-3.5 rounded-t-[28px] bg-white px-5 pt-6 pb-7"
           style={{ left: frame.x, width: frame.w, bottom: vh - (frame.y + frame.h) }}
         >
-          <span aria-hidden="true" className="flex size-12 items-center justify-center rounded-[14px] bg-[#E3ECFA]">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1D5FBF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-              <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-            </svg>
-          </span>
-          <h2 id="tour-push-title" className="font-display text-[26px] leading-tight font-extrabold">
-            Jeden Morgen München neu entdecken?
-          </h2>
-          <p className="text-base leading-normal">
-            Um 7:30 Uhr bekommst du eine kurze Nachricht mit einem München-Fakt und deiner Tageschallenge. Mehr nicht.
-          </p>
-          <div className="flex items-start gap-3 rounded-[18px] bg-[#F3F5F8] p-3.5">
-            <span aria-hidden="true" className="font-display flex size-[38px] shrink-0 items-center justify-center rounded-[10px] bg-[#FFC81E] text-[17px] font-extrabold">
-              m.
-            </span>
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-[13px] text-[#555B66]">minga. · 7:30</span>
-              <span className="text-[15px] font-bold">Stadtwunder des Tages</span>
-              <span className="text-[15px] leading-snug">Die Wiesn begann mit einer Hochzeit. Und heute wartet deine Tageschallenge.</span>
-            </div>
-          </div>
-          <div className="flex flex-col gap-1 pt-1">
-            <button ref={primary} onClick={enablePush} className="min-h-14 rounded-full bg-[#FFC81E] text-lg font-bold text-[#15161A]">
-              Ja, gerne
-            </button>
-            <button onClick={finish} className="min-h-12 text-base font-semibold text-[#555B66]">
-              Später
-            </button>
-          </div>
-          <p className="text-center text-sm text-[#555B66]">Du kannst das jederzeit in den Einstellungen ändern.</p>
+          <PushAskCard onYes={enablePush} onLater={pushLater} busy={pushBusy} note={pushNote} primaryRef={primary} />
         </div>
       </div>
     );

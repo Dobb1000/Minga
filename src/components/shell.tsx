@@ -10,6 +10,7 @@ import { Avatar } from "./avatar";
 import { useDistrict } from "./district-provider";
 import { DistrictPicker } from "./district-picker";
 import { IconPin, NavMoment, NavNeues, NavStart, NavWunder } from "./icons";
+import { PushPrompt } from "./push-ask";
 
 const NAV = [
   { href: "/", label: "Start", Icon: NavStart },
@@ -91,6 +92,7 @@ export function Shell({ children }: { children: ReactNode }) {
       )}
 
       <DistrictPicker allowOnboarding={!fullscreen} />
+      <PushPrompt />
     </div>
   );
 }

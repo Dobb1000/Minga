@@ -51,9 +51,11 @@ export async function getPushState(): Promise<PushState> {
 
 /** Fragt nach Erlaubnis (muss aus einem Klick heraus passieren – sonst blockt iOS) und meldet das Gerät an. */
 export async function enablePush(): Promise<PushState> {
-  const state = await getPushState();
-  if (state === "unsupported" || state === "install") return state;
-  const perm = await Notification.requestPermission();
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    return isIOS() && !standalone() ? "install" : "unsupported";
+  }
+  // Erlaubnis als Erstes – iOS akzeptiert die Abfrage nur direkt aus dem Klick heraus (vor anderen awaits)
+  const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
   if (perm !== "granted") return perm === "denied" ? "denied" : "off";
   const reg = await registration();
   const sub =
