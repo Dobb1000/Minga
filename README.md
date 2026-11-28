@@ -14,12 +14,12 @@ Design & Konzept: [`Design/`](Design/) (Projektinfo, Designentscheidungen, klick
 | **Stadtwunder** | Sonnenbogen (live, Open-Meteo), Radverkehr (Open Data, Fallback Demo), Isar, Spielplätze, Freizeit |
 | **Moment** | Eigenen Moment (Text + Foto, anonym oder mit Name) teilen, KI-Prüfung, „KI-geprüft“-Badge |
 
-Login ist optional: Ohne Konto wählt man beim ersten Öffnen sein Viertel und kann alles nutzen.
-Mit Konto (Avatar oben rechts) gibt's Profil mit Statistik, Streak, Abzeichen, „Meine Momente“ und Einstellungen.
+Login ist Pflicht: Wer nicht angemeldet ist, landet auf dem Login (E-Mail/Passwort oder Google).
+Über den Avatar oben rechts geht's zu Profil (Statistik, Streak, Abzeichen, „Meine Momente“) und Einstellungen.
 
 | Screen | Route |
 |---|---|
-| Login (E-Mail/Passwort, Apple, Google, Passwort vergessen) | `/login` |
+| Login (E-Mail/Passwort, Google, Passwort vergessen) | `/login` |
 | Registrieren (Profilbild, Viertel-Chips) | `/registrieren` |
 | Profil | `/profil` |
 | Einstellungen (gespeichert in `profiles`) | `/einstellungen` |
@@ -41,7 +41,7 @@ npm run dev
 
 - **Authentication → Sign In / Providers → Email:** „Confirm email“ aus (fürs MVP)
 - **Authentication → URL Configuration:** Site URL = Vercel-URL, Redirect URLs: `http://localhost:3000/**` und `https://<vercel-url>/**` (für „Passwort vergessen“ und Google/Apple)
-- **Google/Apple:** unter Sign In / Providers aktivieren (Client-ID/Secret nötig). Solange das fehlt, zeigt die App einen Hinweis.
+- **Google:** unter Sign In / Providers aktivieren (Client-ID/Secret aus der Google Cloud Console, Redirect-URI `https://<project-ref>.supabase.co/auth/v1/callback`).
 
 ## KI-Filter (optional)
 

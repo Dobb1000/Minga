@@ -10,11 +10,10 @@ import type { Moment } from "@/lib/types";
 import { compressImage, imageUrl, timeAgo, todayMunich } from "@/lib/utils";
 
 type Phase = "idle" | "sending" | "checking" | "rejected" | "done";
-const POSTED_KEY = "minga.moment.day";
 
 export default function MomentPage() {
   const { districtId } = useDistrict();
-  const { profile } = useAuth();
+  const { session, profile } = useAuth();
   const fileInput = useRef<HTMLInputElement>(null);
   const [moments, setMoments] = useState<Moment[]>([]);
   const [draft, setDraft] = useState("");
@@ -29,7 +28,6 @@ export default function MomentPage() {
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setPostedToday(localStorage.getItem(POSTED_KEY) === todayMunich());
     setName(localStorage.getItem("minga.name") ?? "");
     getSupabase()
       .from("moments")
@@ -38,6 +36,18 @@ export default function MomentPage() {
       .limit(30)
       .then(({ data }) => setMoments((data as Moment[]) ?? []));
   }, []);
+
+  // 1 Moment pro Tag – geprüft am Konto (abgelehnte Momente zählen nicht)
+  useEffect(() => {
+    if (!session) return;
+    getSupabase()
+      .from("moments")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", session.user.id)
+      .eq("day", todayMunich())
+      .neq("status", "rejected")
+      .then(({ count }) => setPostedToday((count ?? 0) > 0));
+  }, [session]);
 
   // Eingeloggt: Standard „anonym“ und Name kommen aus dem Profil/den Einstellungen
   useEffect(() => {
@@ -99,7 +109,6 @@ export default function MomentPage() {
       }
 
       if (!anon && name.trim()) localStorage.setItem("minga.name", name.trim());
-      localStorage.setItem(POSTED_KEY, todayMunich());
       setPostedToday(true);
       setMoments((ms) => [
         { id, district_id: districtId, text, author_name: author, image_path, hearts: 0, created_at: new Date().toISOString(), day: todayMunich() },

@@ -16,7 +16,7 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
 
-  // Schon eingeloggt (z. B. nach Google/Apple-Redirect) → zur App
+  // Schon eingeloggt (z. B. nach Google-Redirect) → zur App
   useEffect(() => {
     if (session && !busy) router.replace("/");
   }, [session, busy, router]);
@@ -44,7 +44,7 @@ export default function LoginPage() {
     setInfo("Wir haben dir einen Link zum Zurücksetzen geschickt.");
   }
 
-  async function oauth(provider: "apple" | "google") {
+  async function oauth(provider: "google") {
     setError(null);
     const { error } = await getSupabase().auth.signInWithOAuth({
       provider,
@@ -98,23 +98,17 @@ export default function LoginPage() {
         <span className="h-px flex-1 bg-[#D5DAE1]" />
       </div>
 
-      <button type="button" onClick={() => oauth("apple")} className="min-h-[52px] rounded-2xl border border-[#C9CFD8] bg-white text-base font-semibold">
-        Mit Apple anmelden
-      </button>
-      <button type="button" onClick={() => oauth("google")} className="-mt-2.5 min-h-[52px] rounded-2xl border border-[#C9CFD8] bg-white text-base font-semibold">
+      <button type="button" onClick={() => oauth("google")} className="min-h-[52px] rounded-2xl border border-[#C9CFD8] bg-white text-base font-semibold">
         Mit Google anmelden
       </button>
 
-      <div className="mt-auto flex flex-col items-center gap-1 text-[15px]">
+      <div className="mt-auto flex flex-col items-center pt-2 text-[15px]">
         <span>
           Noch kein Konto?{" "}
           <Link href="/registrieren" className="font-bold text-[#1D5FBF]">
             Registrieren
           </Link>
         </span>
-        <Link href="/" className="flex min-h-10 items-center text-sm text-[#555B66] underline">
-          Erstmal nur umschauen
-        </Link>
       </div>
     </form>
   );

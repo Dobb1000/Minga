@@ -28,6 +28,11 @@ export function DistrictProvider({ children }: { children: ReactNode }) {
     setReady(true);
   }, []);
 
+  // Google-Login: Profil hat noch kein Viertel → das auf dem Gerät gewählte übernehmen
+  useEffect(() => {
+    if (profile && !profile.district_id && districtId) updateProfile({ district_id: districtId });
+  }, [profile, districtId, updateProfile]);
+
   // Eingeloggt: Viertel aus dem Profil hat Vorrang (Header-Chip = Profil)
   useEffect(() => {
     if (!profile?.district_id) return;

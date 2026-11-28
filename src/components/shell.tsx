@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, type ReactNode } from "react";
 import { districtShort } from "@/lib/districts";
 import { useAuth } from "./auth-provider";
 import { Avatar } from "./avatar";
@@ -19,16 +19,32 @@ const NAV = [
 
 /** Vollbild-Screens ohne Header und Bottom-Navigation */
 const FULLSCREEN = ["/login", "/registrieren", "/profil", "/einstellungen"];
+/** Diese Seiten gehen auch ohne Login – alles andere leitet zum Login */
+const PUBLIC = ["/login", "/registrieren"];
 
 export function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { districtId, openPicker } = useDistrict();
-  const { session, profile } = useAuth();
+  const router = useRouter();
+  const { session, profile, loading } = useAuth();
   const fullscreen = FULLSCREEN.some((p) => pathname.startsWith(p));
+  const isPublic = PUBLIC.some((p) => pathname.startsWith(p));
+  const blocked = !isPublic && (loading || !session);
+
+  // Login-Pflicht: nicht angemeldet → Login
+  useEffect(() => {
+    if (!loading && !session && !isPublic) router.replace("/login");
+  }, [loading, session, isPublic, router]);
 
   return (
     <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-[#F3F5F8] sm:my-4 sm:h-[calc(100dvh-2rem)] sm:max-h-[900px] sm:rounded-[40px] sm:shadow-2xl">
-      {fullscreen ? (
+      {blocked ? (
+        <div className="flex flex-1 items-center justify-center">
+          <span className="font-display animate-pulse text-[40px] font-extrabold">
+            minga<span className="text-[#E0A800]">.</span>
+          </span>
+        </div>
+      ) : fullscreen ? (
         <main className="flex-1 overflow-x-hidden overflow-y-auto">{children}</main>
       ) : (
         <>
@@ -45,8 +61,8 @@ export function Shell({ children }: { children: ReactNode }) {
                 {districtShort(districtId)}
               </button>
               <Link
-                href={session ? "/profil" : "/login"}
-                aria-label={session ? "Mein Profil" : "Einloggen"}
+                href="/profil"
+                aria-label="Mein Profil"
                 className="rounded-full"
               >
                 <Avatar loggedIn={!!session} name={profile?.name} path={profile?.avatar_path} size={44} />
@@ -82,7 +98,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </>
       )}
 
-      <DistrictPicker allowOnboarding={!fullscreen} />
+      <DistrictPicker allowOnboarding={!fullscreen && !blocked} />
     </div>
   );
 }
