@@ -98,8 +98,15 @@ export default function MomentPage() {
       const { data: st } = await supabase.rpc("get_moment_status", { p_id: id });
       let status = (st as { status: string; moderation_reason: string | null }[] | null)?.[0];
       if (status?.status === "pending") {
-        const { data } = await supabase.functions.invoke("moderate-post", { body: { moment_id: id } });
-        status = { status: data?.status ?? "pending", moderation_reason: data?.reason ?? null };
+        const { data, error: fnErr } = await supabase.functions.invoke("moderate-post", { body: { moment_id: id } });
+        if (fnErr || !data?.status) {
+          console.error("[moderate-post]", fnErr ?? data);
+          throw new Error("Die KI-Prüfung ist gerade nicht erreichbar. Dein Moment wartet noch auf Freigabe – versuch's gleich nochmal.");
+        }
+        status = { status: data.status, moderation_reason: data.reason ?? null };
+      }
+      if (status?.status !== "approved" && status?.status !== "rejected") {
+        throw new Error("Dein Moment wartet noch auf die KI-Prüfung.");
       }
 
       if (status?.status === "rejected") {
