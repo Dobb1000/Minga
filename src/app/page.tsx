@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
+import { DailyFact } from "@/components/daily-cards";
+import { DailyProgress, setTaskDone } from "@/components/daily-progress";
 import { useDistrict } from "@/components/district-provider";
 import { IconCheck, IconChevronRight, IconHeart, IconImage, IconSun, IconUp } from "@/components/icons";
 import { NewsImage } from "@/components/news-image";
@@ -13,13 +15,6 @@ import type { EventItem, Moment } from "@/lib/types";
 import { useNews } from "@/lib/use-news";
 import { useWunder } from "@/lib/use-wunder";
 import { clientId, fmt, imageUrl, todayMunich } from "@/lib/utils";
-import { DailyProgress } from "@/components/daily-progress";
-import { markDone } from "@/components/daily-progress";
-
-markDone("news");       // e.g. when an article is opened (article-viewer.tsx)
-markDone("challenge");  // when the challenge is completed
-markDone("photo");      // after a successful photo upload (moment/page.tsx)
-markDone("fact");       // when the fact of the day is opened or read
 
 const EVENT_COLORS = [
   { bg: "#F7D9E4", fg: "#8A1C47" },
@@ -63,6 +58,7 @@ export default function StartPage() {
 
       <MomentOfTheDay />
       <Challenge districtId={districtId} />
+      <DailyFact />
 
       <div className="flex items-baseline justify-between px-1 pt-1">
         <h2 className="font-display text-xl font-semibold">Heute in München</h2>
@@ -209,29 +205,39 @@ function Challenge({ districtId }: { districtId: number | null }) {
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
     getSupabase()
       .rpc("today_challenge")
       .then(({ data }) => {
+        if (cancelled) return;
         const c = (data as { day: string; text: string; total: number }[] | null)?.[0];
         if (!c) return;
         setChallenge(c);
-        setDone(localStorage.getItem(`minga.challenge.${c.day}`) === "1");
+        const localDone = localStorage.getItem(`minga.challenge.${c.day}`) === "1";
+        setDone(localDone);
+        setTaskDone("challenge", localDone); // Fortschrittsbalken = Challenge-Status
         loadRanking(c.day);
         // Eingeloggt: Status vom Konto (auch von anderen Geräten)
         if (session) {
           getSupabase()
             .rpc("my_challenge_done", { p_day: c.day })
             .then(({ data }) => {
-              if (data === true) setDone(true);
+              if (cancelled || data !== true) return;
+              setDone(true);
+              setTaskDone("challenge", true);
             });
         }
       });
+    return () => {
+      cancelled = true;
+    };
   }, [loadRanking, session]);
 
   const toggle = async () => {
     if (!challenge) return;
     const next = !done;
     setDone(next);
+    setTaskDone("challenge", next); // Fortschrittsbalken (auch rückgängig)
     localStorage.setItem(`minga.challenge.${challenge.day}`, next ? "1" : "0");
     const { data } = await getSupabase().rpc("set_challenge_done", {
       p_day: challenge.day,

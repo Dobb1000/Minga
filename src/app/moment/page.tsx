@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
+import { markDone } from "@/components/daily-progress";
 import { useDistrict } from "@/components/district-provider";
 import { IconCamera, IconCheck, IconShield } from "@/components/icons";
 import { districtShort } from "@/lib/districts";
@@ -100,6 +101,7 @@ export default function MomentPage() {
 
       if (!anon && name.trim()) localStorage.setItem("minga.name", name.trim());
       localStorage.setItem(POSTED_KEY, todayMunich());
+      if (file) markDone("photo"); // Tagesfortschritt: Foto hochgeladen
       setPostedToday(true);
       setMoments((ms) => [
         { id, district_id: districtId, text, author_name: author, image_path, hearts: 0, created_at: new Date().toISOString(), day: todayMunich() },
