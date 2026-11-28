@@ -7,7 +7,7 @@ export type DailyTask = "news" | "challenge" | "photo" | "fact";
 const TASKS: { id: DailyTask; label: string }[] = [
   { id: "news", label: "Neues" },
   { id: "challenge", label: "Challenge" },
-  { id: "photo", label: "Foto" },
+  { id: "photo", label: "Moment" },
   { id: "fact", label: "Fakt" },
 ];
 
@@ -16,7 +16,7 @@ const EVENT = "minga-daily-progress";
 /** Ein Speicher-Schlüssel pro Tag, damit der Fortschritt um Mitternacht zurückgesetzt wird. */
 function todayKey() {
   const d = new Date();
-  return `minga-daily-${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  return `minga-daily-v2-${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
 
 function read(): DailyTask[] {
@@ -29,6 +29,8 @@ function read(): DailyTask[] {
 
 /** Aufgabe als erledigt (true) oder nicht erledigt (false) setzen. */
 export function setTaskDone(task: DailyTask, value: boolean) {
+  // Nur in der Entwicklung: zeigt in der Konsole, welche Datei die Aufgabe abgehakt hat
+  if (process.env.NODE_ENV !== "production") console.trace("[daily-progress]", task, value);
   try {
     const done = read();
     if (done.includes(task) === value) return;

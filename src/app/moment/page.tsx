@@ -170,7 +170,7 @@ export default function MomentPage() {
       setMine((ids) => [id, ...ids]);
       prevRects.current = new Map([...noteEls.current].map(([k, el]) => [k, el.getBoundingClientRect()]));
       setFreshId(id);
-      if (file) markDone("photo"); // Tagesfortschritt: Foto hochgeladen
+      markDone("photo"); // Tagesfortschritt: Foto hochgeladen
       setMoments((ms) => [
         {
           id,
