@@ -33,10 +33,10 @@ export function InstallGate({ children }: { children: ReactNode }) {
   const [installed, setInstalled] = useState(false);
 
   useEffect(() => {
-    // Service Worker nur im Production-Build (im Dev-Modus würde er beim Entwickeln stören)
+    // Service Worker: Offline-Hülle + Push-Benachrichtigungen
     if ("serviceWorker" in navigator) {
-      if (process.env.NODE_ENV === "production") navigator.serviceWorker.register("/sw.js").catch(() => {});
-      else navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister()));
+      // Auch lokal registrieren (für Push-Tests) – sw.js cacht auf localhost nichts
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
 
     const params = new URLSearchParams(location.search);

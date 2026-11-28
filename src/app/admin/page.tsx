@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import { AdminContent } from "@/components/admin/content";
 import { AdminMoments } from "@/components/admin/moments";
 import { AdminOverview } from "@/components/admin/overview";
+import { AdminPush } from "@/components/admin/push";
 import { AdminSettings } from "@/components/admin/settings";
 import { Toast } from "@/components/admin/ui";
 import { AdminUsers } from "@/components/admin/users";
@@ -16,6 +17,7 @@ const TABS = [
   { key: "moments", label: "Momente" },
   { key: "users", label: "Nutzer" },
   { key: "content", label: "Inhalte" },
+  { key: "push", label: "Push" },
   { key: "settings", label: "Einstellungen" },
 ] as const;
 type Tab = (typeof TABS)[number]["key"];
@@ -113,6 +115,7 @@ export default function AdminPage() {
         {tab === "moments" && <AdminMoments notify={notify} />}
         {tab === "users" && <AdminUsers notify={notify} />}
         {tab === "content" && <AdminContent notify={notify} />}
+        {tab === "push" && <AdminPush notify={notify} />}
         {tab === "settings" && <AdminSettings notify={notify} />}
       </main>
 

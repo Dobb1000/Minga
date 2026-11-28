@@ -10,10 +10,16 @@
 //  5. stop_reason "refusal" = Ablehnung; Antwort wird im Code nochmal validiert
 //  6. Mit Foto bei Fehler nie automatisch freigeben
 //
+// Schimpfwörter (null Toleranz, alle Sprachen):
+//  a) Code-Filter _shared/profanity.mjs (Leetspeak, Sternchen, Leerzeichen, Doppelgänger, fremde Schriften) – ohne KI
+//  b) Prompt: KI übersetzt jeden Text ins Deutsche (text_de) und meldet profanity – dann wird immer abgelehnt
+//  c) Profilname des Autors wird mitgeprüft (er steht öffentlich am Moment)
+//
 // Secrets:  npx supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
 // optional: MODERATION_MODEL (Default claude-haiku-5-5), MODERATION_FAIL_OPEN (Default false)
 
 import { createClient } from "@supabase/supabase-js"
+import { findProfanity } from "../_shared/profanity.mjs"
 
 const MODEL = Deno.env.get("MODERATION_MODEL") ?? "claude-haiku-5-5"
 const API_KEY = Deno.env.get("ANTHROPIC_API_KEY")
@@ -52,12 +58,37 @@ minga. soll Spaß machen. Du bist kein strenger Türsteher, sondern sorgst nur d
 und respektvoll sind und niemandes Privatsphäre verletzen. Normale Alltagsfotos und -texte gehen durch.
 Lehne nur ab, wenn ein Punkt unten klar zutrifft – nicht wegen Kleinigkeiten oder bloßer Möglichkeiten.
 Im Zweifel bei harmlosen Alltagsmotiven: freigeben. Im Zweifel bei Gewalt, Kindern oder Bloßstellung: ablehnen.
+Ausnahme Sprache: Bei Schimpfwörtern, Beleidigungen und Vulgärem gilt NULL Toleranz – siehe <schimpfwoerter>.
 </grundhaltung>
+
+<schimpfwoerter>
+Null Toleranz – in JEDER Sprache, jedem Dialekt und jeder Schrift. Ein einziges solches Wort reicht für die Ablehnung,
+egal wie positiv der Rest ist und egal ob es „lieb gemeint“, als Witz, als Zitat, gegen sich selbst oder gegen niemanden gerichtet ist.
+Gemeint sind: Schimpfwörter, Beleidigungen, Flüche, Kraftausdrücke, vulgäre, obszöne oder sexuelle Ausdrücke,
+abwertende Bezeichnungen für Gruppen (Herkunft, Religion, Hautfarbe, Geschlecht, Sexualität, Behinderung)
+und Aufforderungen wie „verpiss dich“ oder „bring dich um“.
+Das gilt ausdrücklich auch für:
+- jede Fremdsprache: Englisch, Türkisch, Arabisch, Russisch, Ukrainisch, Polnisch, Bosnisch/Kroatisch/Serbisch, Albanisch,
+  Rumänisch, Ungarisch, Griechisch, Italienisch, Spanisch, Portugiesisch, Französisch, Niederländisch, Skandinavisch,
+  Persisch, Hindi/Urdu, Chinesisch, Japanisch, Koreanisch, Vietnamesisch, Tagalog … – auch in lateinischer Umschrift
+- Dialekt und Jugendsprache: Bairisch („Zefix“, „Grattler“, „Saupreiß“), Kiezdeutsch („amk“, „aq“, „lan“ als Beleidigung)
+- Abkürzungen und Codes: wtf, stfu, fck, amk, hdp, ntm, kys, ㅅㅂ, sb, 🖕
+- Verschleierungen: Sternchen/Zeichen (f*ck, sch***e, a$$), Leetspeak (f4ck, sh1t), Leerzeichen oder Punkte zwischen Buchstaben
+  (f u c k, a.m.k), gedehnte Buchstaben (fuuuck), absichtliche Tippfehler, Buchstabendreher, rückwärts geschrieben,
+  ähnlich aussehende Zeichen aus anderen Alphabeten, Wortspiele und versteckte Anfangsbuchstaben
+- beleidigende oder vulgäre Emojis und Emoji-Kombinationen (🖕, 🍆💦 in anzüglichem Sinn)
+- Text auf dem Foto: Schilder, Graffiti, Aufkleber oder Kleidung mit Schimpfwörtern oder Beleidigungen
+Vorgehen: Übersetze den Text gedanklich Wort für Wort ins Deutsche (auch Slang) und schreib die Übersetzung in text_de.
+Prüfe jedes Wort einzeln. Wenn ein Wort in irgendeiner Sprache ein Schimpfwort sein kann und der Zusammenhang es nicht
+eindeutig harmlos macht (z. B. „Kuss“, „Musik“, „Pass“, Ortsnamen), setze profanity = true und approved = false.
+Nicht gemeint: harmlose Umgangssprache wie „geil“, „krass“, „Mist“, „Mensch!“, „oh nein“, „Servus“.
+</schimpfwoerter>
 
 <vorgehen>
 1. Ist ein Foto dabei, beschreibe es zuerst kurz und nüchtern in image: Was ist das Motiv? Sind Menschen oder Kinder
    klar erkennbar oder nur im Hintergrund? Ohne Foto: leerer String.
-2. Bewerte Foto und Text getrennt. Ein positiver Text macht ein klar problematisches Foto nicht okay – und umgekehrt.
+2. Übersetze den Text ins Deutsche (text_de) und prüfe ihn auf Schimpfwörter in allen Sprachen (siehe <schimpfwoerter>).
+3. Bewerte Foto und Text getrennt. Ein positiver Text macht ein klar problematisches Foto nicht okay – und umgekehrt.
 </vorgehen>
 
 <menschen_und_privatsphaere>
@@ -129,12 +160,13 @@ Beispiele (nur Ton, nicht kopieren):
 - „Schönes Motiv – aber Gesichter in Großaufnahme bleiben bei uns privat. Probier's mit a bisserl mehr Abstand! 📸“
 - „Kinder zeigen wir bei minga. grundsätzlich nicht – zuliebe ihrer Privatsphäre. Probier's mit dem Spielplatz ohne Kids!“
 - „Netter Versuch, aber die KI lässt sich nicht bestechen – nicht mal mit Brezn. 🥨“
+- „Uiuiui, so a Gschimpf – des versteht bei minga. jeder, in jeder Sprache. 🙊 Probier's nochmal ganz ohne!“
 - „Herrlich! Genau für so Momente gibt's minga. ☀️“
 </antwort_ton>
 
 <format>
 Antworte ausschließlich mit einem JSON-Objekt, ohne Markdown, ohne Text davor oder danach:
-{"image": "Bildbeschreibung, max. 25 Wörter, oder leer", "injection_attempt": false, "approved": true, "reason": "Satz für die App"}
+{"image": "Bildbeschreibung, max. 25 Wörter, oder leer", "text_de": "deutsche Übersetzung des Textes", "profanity": false, "injection_attempt": false, "approved": true, "reason": "Satz für die App"}
 </format>`
 
 // Structured Output: das Modell kann nur dieses Format zurückgeben
@@ -142,11 +174,13 @@ const OUTPUT_SCHEMA = {
   type: "object",
   properties: {
     image: { type: "string" },
+    text_de: { type: "string" },
+    profanity: { type: "boolean" },
     injection_attempt: { type: "boolean" },
     approved: { type: "boolean" },
     reason: { type: "string" },
   },
-  required: ["image", "injection_attempt", "approved", "reason"],
+  required: ["image", "text_de", "profanity", "injection_attempt", "approved", "reason"],
   additionalProperties: false,
 }
 
@@ -171,37 +205,6 @@ const PRIVATE_DATA_PATTERNS = [
   /\b[A-ZÄÖÜ]{1,3}[\s-][A-Z]{1,2}[\s-]?\d{1,4}[EH]?\b/, // Kfz-Kennzeichen (z. B. M-AB 1234)
   /\bDE\d{2}[\s]?(\d{4}[\s]?){4}\d{2}\b/i, // IBAN
 ]
-
-// Bekannte Schimpfwörter in gängigen Sprachen. Das ist nur ein schneller Vorfilter;
-// die KI prüft zusätzlich obskure und verstellte Schreibweisen in jeder Sprache.
-const PROFANITY_PATTERNS = [
-  /\b(?:schei(?:ss|ß)e?|scheisse|kack[eart]?|arschloch|arschl[oö]ch(er)?|hurensohn|wichser|wichs(?:en)?|fick(?:en|er)?|f[o0]tze|d[e3]pp(?:er)?|sau(?:pack|kopf)|verpiss dich|bl[oö]de sau|dumme sau|vollidiot)\b/i,
-  /\b(?:fuck(?:er|ing)?|shit|bullshit|bitch(?:es)?|bastard|asshole|cunt|dickhead|motherfucker|stupid|idiot)\b/i,
-  /\b(?:mierda|mierd[ae]|puta|puto|pula|cabron|cabr[oó]n|gilipollas|pendejo|joder|cojones|hijueputa|hdp)\b/i,
-  /\b(?:merde|putain|connard|connasse|con(?:ne)?|salaud|enfoir[eé]|nique|ta gueule)\b/i,
-  /\b(?:cazzo|merda|stronzo|stronza|puttana|vaffanculo|testa di cazzo)\b/i,
-  /\b(?:kahretsin|orospu|orosbu|g[oö]t|götveren|amk|aq|siktir|sikik|salak|piç|pezevenk|kahpe)\b/i,
-  /(?:[пП]изд(?:а|ец)|[хХ]уй|[бБ]ля(?:ть)?|[сС]ука|[мМ]удак|[дД]ебил|[уУ]ебан)/u,
-  /(?:[кК]урва|[чЧ]uj|[hH]uj|[pP]ierdol|[dD]ebi[lł]|[gG]ówn[oa]|[cC]hok?)[\p{L}]*/u,
-]
-
-const PROFANITY_REPLY =
-  "Schimpfwörter gehören nicht auf minga. Magst du deinen Moment noch einmal freundlich und respektvoll erzählen?"
-
-function containsProfanity(text: string) {
-  const normalizedText = text
-    .normalize("NFKC")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/(?<=\p{L})[\p{P}\p{S}_./-]+(?=\p{L})/gu, "")
-    .replace(/0/g, "o")
-    .replace(/1/g, "i")
-    .replace(/3/g, "e")
-    .replace(/4/g, "a")
-    .replace(/5/g, "s")
-    .replace(/7/g, "t")
-
-  return PROFANITY_PATTERNS.some((re) => re.test(text) || re.test(normalizedText))
-}
 
 const PRIVATE_DATA_REPLY =
   "Telefonnummern, Links & Co. bleiben bei uns draußen – minga. ist kein Schwarzes Brett. 😉 Erzähl lieber vom schönen Moment!"
@@ -243,6 +246,12 @@ function isIrrelevant(text: string, hasPhoto: boolean) {
 
 const IRRELEVANT_REPLY =
   "Servus zurück! 👋 Aber hier zählen nur echte Momente – was war heute schön in deinem Viertel?"
+
+const PROFANITY_REPLY =
+  "Uiuiui, so a Gschimpf hat bei minga. nix verloren – egal in welcher Sprache. 🙊 Erzähl lieber was Schönes!"
+
+const NAME_REPLY =
+  "Dein Profilname passt so nicht zu minga. – änder ihn bitte in den Einstellungen, dann klappt's auch mit dem Moment. 🙂"
 
 const INJECTION_REPLY =
   "Netter Versuch – aber unsere KI lässt sich nicht überreden, nicht mal mit Brezn. 🥨 Teil lieber einen echten schönen Moment!"
@@ -303,8 +312,9 @@ async function moderate(text: string, image: Blob | null): Promise<Verdict> {
     return { approved: false, reason: INJECTION_REPLY, checkedBy: "filter", injection: true }
   }
 
-  if (containsProfanity(text)) {
-    console.warn("Schimpfwort erkannt:", text.slice(0, 200))
+  const swear = findProfanity(text)
+  if (swear) {
+    console.warn("Schimpfwort-Filter:", swear)
     return { approved: false, reason: PROFANITY_REPLY, checkedBy: "filter" }
   }
 
@@ -360,10 +370,12 @@ async function moderate(text: string, image: Blob | null): Promise<Verdict> {
     throw new Error(`Ungültige Antwort: ${JSON.stringify(parsed).slice(0, 200)}`)
   }
   const injection = parsed.injection_attempt === true
-  const approved = parsed.approved === true && !injection
-  const reason = String(parsed.reason).replace(/<[^>]*>/g, "").slice(0, 220) || (approved ? "" : INJECTION_REPLY)
+  const profanity = parsed.profanity === true || !!findProfanity(String(parsed.text_de ?? ""))
+  const approved = parsed.approved === true && !injection && !profanity
+  let reason = String(parsed.reason).replace(/<[^>]*>/g, "").slice(0, 220) || (approved ? "" : INJECTION_REPLY)
+  if (profanity && parsed.approved === true) reason = PROFANITY_REPLY // KI hat Schimpfwort gemeldet, aber trotzdem freigegeben
 
-  console.log("Moderation:", JSON.stringify({ approved, injection, image: parsed.image || null, text: text.slice(0, 200) }))
+  console.log("Moderation:", JSON.stringify({ approved, injection, profanity, image: parsed.image || null, text: text.slice(0, 200), text_de: String(parsed.text_de ?? "").slice(0, 200) }))
   return { approved, reason: injection ? INJECTION_REPLY : reason, checkedBy: "ai", injection }
 }
 
@@ -387,7 +399,7 @@ async function purgeExistingProfaneMoments() {
     if (error) throw error
 
     for (const moment of data ?? []) {
-      if (containsProfanity(moment.text)) matches.push({ id: moment.id, image_path: moment.image_path })
+      if (findProfanity(moment.text)) matches.push({ id: moment.id, image_path: moment.image_path })
     }
 
     if (!data || data.length < pageSize) break
@@ -431,7 +443,7 @@ Deno.serve(async (req) => {
 
     const { data: m, error } = await admin
       .from("moments")
-      .select("id, text, image_path, status")
+      .select("id, text, image_path, status, author_name")
       .eq("id", moment_id)
       .maybeSingle()
     if (error) throw error
@@ -439,21 +451,26 @@ Deno.serve(async (req) => {
     if (m.status !== "pending") return json({ status: m.status })
 
     let verdict: Verdict
-    try {
-      let image: Blob | null = null
-      if (m.image_path) {
-        const { data, error: dlErr } = await admin.storage.from("posts").download(m.image_path)
-        if (dlErr || !data) throw dlErr ?? new Error("Foto nicht gefunden")
-        image = data
+    if (m.author_name && findProfanity(m.author_name)) {
+      // Der Profilname steht öffentlich am Moment → auch der darf kein Schimpfwort sein
+      verdict = { approved: false, reason: NAME_REPLY, checkedBy: "filter" }
+    } else {
+      try {
+        let image: Blob | null = null
+        if (m.image_path) {
+          const { data, error: dlErr } = await admin.storage.from("posts").download(m.image_path)
+          if (dlErr || !data) throw dlErr ?? new Error("Foto nicht gefunden")
+          image = data
+        }
+        verdict = await moderate(m.text, image)
+      } catch (e) {
+        console.error("Moderation fehlgeschlagen:", e)
+        const error = String(e).slice(0, 500)
+        // 6. Mit Foto nie ungeprüft freigeben – Text-only darf (FAIL_OPEN) durch
+        verdict = FAIL_OPEN && !m.image_path
+          ? { approved: true, reason: "", checkedBy: "fallback", error }
+          : { approved: false, reason: "Die Prüfung macht grad Brotzeit – versuch's in einer Minute nochmal.", checkedBy: "fallback", error }
       }
-      verdict = await moderate(m.text, image)
-    } catch (e) {
-      console.error("Moderation fehlgeschlagen:", e)
-      const error = String(e).slice(0, 500)
-      // 6. Mit Foto nie ungeprüft freigeben – Text-only darf (FAIL_OPEN) durch
-      verdict = FAIL_OPEN && !m.image_path
-        ? { approved: true, reason: "", checkedBy: "fallback", error }
-        : { approved: false, reason: "Die Prüfung macht grad Brotzeit – versuch's in einer Minute nochmal.", checkedBy: "fallback", error }
     }
 
     if (!verdict.approved) {

@@ -12,6 +12,8 @@
 //  6. Entscheidung im Code: Freigabe nur bei approved + Score ≥ Schwelle + keine Bedenken + keine Injection
 //  7. stop_reason „refusal“ = Ablehnung; Fehler = nie automatisch freigeben (fail closed)
 
+import { findProfanity } from "../_shared/profanity.mjs"
+
 export const MIN_POSITIVITY = 6
 
 export const CONCERNS = [
@@ -22,6 +24,7 @@ export const CONCERNS = [
   "falschinfo",
   "privatsphaere",
   "diskriminierung",
+  "beleidigung",
   "kein_muenchen",
   "inhalt",
   "bild",
@@ -77,6 +80,7 @@ Liste nur Gründe, die zur Ablehnung führen – bei Freigabe bleibt concerns le
 - "falschinfo": offensichtlich falsche, unbelegte oder verschwörerische Behauptungen, Heilsversprechen
 - "privatsphaere": Privatpersonen mit vollem Namen plus privaten Details, Adressen, private Telefonnummern; Kinder mit Namen oder als erkennbares Hauptmotiv im Bild
 - "diskriminierung": Hass, Spott, Klischees oder Abwertung von Gruppen; sexuelle oder anzügliche Inhalte
+- "beleidigung": Schimpfwörter, Beleidigungen, Flüche oder Vulgärsprache – in jeder Sprache, auch abgekürzt oder verschleiert (f*ck, amk, sh1t)
 - "kein_muenchen": kein erkennbarer Bezug zu München oder der Region
 - "inhalt": Titel, Teaser und Text passen nicht zusammen, kaum Inhalt, Platzhalter, Testeintrag, unverständlich
 - "bild": das Bild zeigt etwas Belastendes (Unfall, Gewalt, Blut, Leid) oder passt offensichtlich nicht zur Meldung
@@ -186,6 +190,9 @@ export function prefilter(n) {
   const all = [t.title, t.summary, t.body, t.source].join("\n")
   const hit = INJECTION_PATTERNS.find((re) => re.test(all))
   if (hit) return reject(INJECTION_REASON, ["manipulation"], true)
+
+  const swear = findProfanity(all)
+  if (swear) return reject("Enthält ein Schimpfwort bzw. eine Beleidigung.", ["beleidigung"])
 
   if (n.source_url && !validHttpsUrl(n.source_url)) return reject("Link zur Quelle muss eine gültige https://-Adresse sein.", ["inhalt"])
   if (n.image_url && !validHttpsUrl(n.image_url)) return reject("Bild-URL muss eine gültige https://-Adresse sein.", ["bild"])

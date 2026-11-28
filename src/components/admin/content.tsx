@@ -39,6 +39,7 @@ const CONCERN_LABEL: Record<string, string> = {
   falschinfo: "Falschinfo",
   privatsphaere: "Privatsphäre",
   diskriminierung: "Diskriminierung",
+  beleidigung: "Schimpfwort",
   kein_muenchen: "kein München-Bezug",
   inhalt: "Inhalt",
   bild: "Bild",
@@ -197,6 +198,28 @@ function NewsAdmin({ notify }: { notify: Notify }) {
     load();
   }
 
+  /** Alle News löschen und die Standard-News (news_muenchen.sql) neu einfügen – danach prüft die KI automatisch */
+  async function resetNews() {
+    setProgress("Lösche alle News …");
+    const sb = getSupabase();
+    const { error: delErr } = await sb.from("news").delete().not("id", "is", null);
+    if (delErr) {
+      setProgress(null);
+      return notify(delErr.message, true);
+    }
+    setProgress("Lade News neu …");
+    const { NEWS_SEED } = await import("@/lib/news-seed");
+    const { error: insErr } = await sb.from("news").insert(NEWS_SEED);
+    setProgress(null);
+    if (insErr) {
+      notify(insErr.message, true);
+      return load();
+    }
+    notify(`${NEWS_SEED.length} News neu geladen – die KI prüft sie jetzt`);
+    autoChecked.current = false; // Auto-Prüfung für die neuen News erlauben
+    load();
+  }
+
   async function remove(id: string) {
     const { error } = await getSupabase().from("news").delete().eq("id", id);
     if (error) return notify(error.message, true);
@@ -235,9 +258,14 @@ function NewsAdmin({ notify }: { notify: Notify }) {
       <Panel
         title={`Nachrichten (${items.length})`}
         action={
-          <Btn variant="dark" onClick={() => checkAll("all")} disabled={!!progress || !items.length}>
-            {progress ?? "✨ Alle News von der KI prüfen"}
-          </Btn>
+          <div className="flex flex-wrap gap-2">
+            {!progress && (
+              <ConfirmBtn label="Alle löschen & neu laden" confirmLabel="Wirklich alle News ersetzen" onConfirm={resetNews} />
+            )}
+            <Btn variant="dark" onClick={() => checkAll("all")} disabled={!!progress || !items.length}>
+              {progress ?? "✨ Alle News von der KI prüfen"}
+            </Btn>
+          </div>
         }
       >
         <div className="flex flex-wrap gap-2">

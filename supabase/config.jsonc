@@ -518,6 +518,13 @@
       "verify_jwt": true,
       "import_map": "./functions/delete-moment/deno.json",
       "entrypoint": "./functions/delete-moment/index.ts"
+    },
+    "send-push": {
+      "enabled": true,
+      // Prüft selbst, ob ein Admin aufruft (siehe index.ts)
+      "verify_jwt": false,
+      "import_map": "./functions/send-push/deno.json",
+      "entrypoint": "./functions/send-push/index.ts"
     }
   }
 }

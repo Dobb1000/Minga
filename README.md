@@ -80,6 +80,23 @@ JSON-kodiert in `<news_item>` (`<`/`>` kodiert), Structured Output, Canary-Prüf
 bei Fehlern nie automatisch freigeben. Testen: `node scripts/test-news-moderation.mjs` (nur Filter) bzw.
 `ANTHROPIC_API_KEY=… node scripts/test-news-moderation.mjs` (mit KI).
 
+### Schimpfwörter
+
+Momente (und News) mit Schimpfwörtern werden immer abgelehnt – in jeder Sprache. Zwei Stufen:
+`supabase/functions/_shared/profanity.mjs` (harte Liste, erkennt auch f*ck, f4ck, f u c k, kyrillische Doppelgänger,
+fremde Schriften) und der Prompt (KI übersetzt jeden Text ins Deutsche und meldet `profanity`). Der Profilname wird mitgeprüft.
+
+## Push-Benachrichtigungen
+
+```bash
+npx supabase db push --remote                              # Tabelle push_subscriptions + RPCs
+npx supabase secrets set --env-file supabase/.env.push     # VAPID-Schlüssel (Datei ist gitignored)
+npx supabase functions deploy send-push --no-verify-jwt
+```
+Nutzer:innen aktivieren Push unter **Profil → Einstellungen → Push-Benachrichtigungen** (iPhone: nur in der
+installierten App, ab iOS 16.4). Senden/Testen: **Admin → Push** („Nur meine Geräte“ zum Testen, sonst alle oder
+nach Einstellung Morgen-Push/Challenge/Momente).
+
 ## Inhalte pflegen
 
 Im Supabase Table Editor:
@@ -99,7 +116,7 @@ src/app/
 src/components/      Shell (Header/Nav), Viertel-Auswahl, Artikel-Viewer, Icons
 src/lib/             Supabase-Client, Typen, Farben, Viertel
 supabase/migrations  Schema, RLS, RPCs (Challenge, Lächel-Index, Herzen)
-supabase/functions/  moderate-post (KI-Filter Momente), moderate-news (KI-Prüfung News)
+supabase/functions/  moderate-post (KI-Filter Momente), moderate-news (KI-Prüfung News), send-push, _shared/profanity
 ```
 
 ## Offen

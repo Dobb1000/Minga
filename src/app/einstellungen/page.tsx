@@ -8,6 +8,7 @@ import { IconChevronRight } from "@/components/icons";
 import { BackButton, ErrorBox, Field, InfoBox, YellowButton, authError } from "@/components/screen-header";
 import { Switch } from "@/components/switch";
 import { getThemeMode, setThemeMode, type ThemeMode } from "@/lib/theme-mode";
+import { PUSH_HINT, disablePush, enablePush, getPushState, syncPush, type PushState } from "@/lib/push";
 import { districtShort } from "@/lib/districts";
 import { getSupabase } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/types";
@@ -91,6 +92,7 @@ export default function EinstellungenPage() {
       </Group>
 
       <Group title="Benachrichtigungen">
+        <PushRow onError={setNotice} />
         <ToggleRow label="Morgen-Push" hint="Täglich um 7:30 Uhr" checked={profile.notify_morning} onChange={toggle("notify_morning")} />
         <ToggleRow label="Tageschallenge" hint="Erinnerung am Mittag" checked={profile.notify_challenge} onChange={toggle("notify_challenge")} />
         <ToggleRow
@@ -162,6 +164,43 @@ function Row({ label, value, onClick, last }: { label: string; value?: string; o
         <IconChevronRight size={18} color="#9AA0AA" />
       </span>
     </button>
+  );
+}
+
+/** Push für DIESES Gerät an/aus (Erlaubnis + Abo). Die Schalter darunter steuern, welche Pushs man bekommt. */
+function PushRow({ onError }: { onError: (msg: string) => void }) {
+  const [state, setState] = useState<PushState | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    getPushState().then((s) => {
+      setState(s);
+      if (s === "on") syncPush(); // Gerät nach dem Login dem Konto zuordnen
+    });
+  }, []);
+
+  async function change(on: boolean) {
+    setBusy(true);
+    try {
+      const next = on ? await enablePush() : await disablePush();
+      setState(next);
+      if (on && next === "denied") onError("Benachrichtigungen sind blockiert – erlaube sie in den Einstellungen deines Geräts für minga.");
+    } catch (e) {
+      onError(`Push konnte nicht eingerichtet werden: ${e instanceof Error ? e.message : e}`);
+      setState(await getPushState());
+    }
+    setBusy(false);
+  }
+
+  const locked = !state || state === "unsupported" || state === "install" || state === "denied";
+  return (
+    <ToggleRow
+      label="Push-Benachrichtigungen"
+      hint={state ? PUSH_HINT[state] : "…"}
+      checked={state === "on"}
+      onChange={change}
+      disabled={busy || locked}
+    />
   );
 }
 
