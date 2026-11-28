@@ -528,6 +528,29 @@ function EventsAdmin({ notify }: { notify: Notify }) {
     load();
   }
 
+  const [importing, setImporting] = useState(false);
+  async function importEvents() {
+    setImporting(true);
+    const { data, error } = await getSupabase().functions.invoke<{ saved: number; errors: string[] }>("import-events", { body: {} });
+    setImporting(false);
+    if (error) {
+      let msg = error.message;
+      try {
+        const j = await (error as { context?: Response }).context?.json();
+        if (j?.error) msg = j.error;
+      } catch {
+        /* keine JSON-Antwort */
+      }
+      return notify(`Import: ${msg}`, true);
+    }
+    notify(
+      `${data?.saved ?? 0} Termine von muenchen.de übernommen${data?.errors?.length ? ` · ${data.errors.length} Quelle(n) fehlgeschlagen` : ""}`,
+      !!data?.errors?.length,
+    );
+    if (data?.errors?.length) console.warn("[import-events]", data.errors);
+    load();
+  }
+
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
 
   return (
@@ -551,7 +574,14 @@ function EventsAdmin({ notify }: { notify: Notify }) {
           </Btn>
         </form>
       </Panel>
-      <Panel title={`Termine (${items.length})`}>
+      <Panel
+        title={`Termine (${items.length})`}
+        action={
+          <Btn variant="dark" onClick={importEvents} disabled={importing}>
+            {importing ? "KI sucht Termine … (bis 1 Min.)" : "✨ Termine von muenchen.de holen"}
+          </Btn>
+        }
+      >
         <div className="flex flex-col divide-y divide-[#E7EAEF]">
           {items.map((ev) => (
             <div key={ev.id} className="flex items-center justify-between gap-3 py-2.5">
@@ -559,6 +589,7 @@ function EventsAdmin({ notify }: { notify: Notify }) {
                 <p className="font-semibold">{ev.title}</p>
                 <p className="text-xs text-[#555B66]">
                   {fmtDateTime(ev.starts_at)} · {ev.location ?? "–"} · {ev.district_id ? districtShort(ev.district_id) : "ganz München"}
+                  {ev.source === "muenchen.de" ? ` · KI ${ev.score ?? "–"}/10 · muenchen.de` : ""}
                 </p>
               </div>
               <ConfirmBtn label="Löschen" onConfirm={() => remove(ev.id)} />

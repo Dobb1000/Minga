@@ -525,6 +525,13 @@
       "verify_jwt": false,
       "import_map": "./functions/send-push/deno.json",
       "entrypoint": "./functions/send-push/index.ts"
+    },
+    "import-events": {
+      "enabled": true,
+      // Prüft selbst, ob ein Admin aufruft (siehe index.ts)
+      "verify_jwt": false,
+      "import_map": "./functions/import-events/deno.json",
+      "entrypoint": "./functions/import-events/index.ts"
     }
   }
 }

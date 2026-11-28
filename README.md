@@ -97,6 +97,17 @@ Nutzer:innen aktivieren Push unter **Profil → Einstellungen → Push-Benachric
 installierten App, ab iOS 16.4). Senden/Testen: **Admin → Push** („Nur meine Geräte“ zum Testen, sonst alle oder
 nach Einstellung Morgen-Push/Challenge/Momente).
 
+## Termine von muenchen.de
+
+`import-events` lädt die Listen Familie/Kinder, Feste, Freizeit und Ausstellungen von muenchen.de, die KI wählt die
+schönsten der nächsten 14 Tage aus, bewertet sie (Score 1–10) und ordnet sie einem Stadtbezirk zu. Start zeigt pro
+Viertel die 3 besten nächsten. Auslösen: **Admin → Inhalte → Termine → „Termine von muenchen.de holen“**.
+
+```bash
+npx supabase db push --remote
+npx supabase functions deploy import-events --no-verify-jwt
+```
+
 ## Inhalte pflegen
 
 Im Supabase Table Editor:

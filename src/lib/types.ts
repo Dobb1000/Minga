@@ -39,6 +39,11 @@ export type EventItem = {
   description: string | null;
   location: string | null;
   starts_at: string;
+  url?: string | null;
+  /** 1–10, wie schön/passend laut KI (nur importierte Termine) */
+  score?: number | null;
+  category?: string | null;
+  source?: string;
 };
 
 export type WunderData = {

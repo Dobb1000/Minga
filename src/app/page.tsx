@@ -10,7 +10,6 @@ import { OnboardingTour } from "@/components/onboarding-tour";
 import { useDistrict } from "@/components/district-provider";
 import { IconCheck, IconChevronRight, IconSun, IconUp } from "@/components/icons";
 import { NewsImage } from "@/components/news-image";
-import { SunArcSmall } from "@/components/sun-arc";
 import { districtShort } from "@/lib/districts";
 import { getSupabase } from "@/lib/supabase/client";
 import { MOMENT_COLS, type EventItem, type Moment } from "@/lib/types";
@@ -36,11 +35,6 @@ export default function StartPage() {
       new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Berlin" }),
     );
   }, []);
-
-  // Radverkehr-Kachel: erste Zählstelle, letzter Tag im Verhältnis zum Wochenrekord
-  const radVals = wunder ? Object.values(wunder.rad.stations)[0] ?? [] : [];
-  const radMax = Math.max(1, ...radVals);
-  const radLast = radVals.at(-1) ?? 0;
 
   return (
     <div className="flex flex-col gap-4">
@@ -92,33 +86,6 @@ export default function StartPage() {
           </Link>
         ))}
         {!news && [0, 1, 2].map((i) => <div key={i} className="h-[158px] w-[156px] shrink-0 animate-pulse rounded-[20px] bg-white" />)}
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <Link href="/wunder" className="flex flex-col gap-2 rounded-[20px] bg-white p-4">
-          <span className="label-caps text-[#B45309]">Sonnenuntergang</span>
-          <SunArcSmall progress={wunder?.sun.progress ?? 0.8} />
-          <span className="font-display text-2xl font-extrabold">{wunder?.sun.sunset ?? "–"}</span>
-        </Link>
-        <Link href="/wunder" className="flex flex-col gap-2 rounded-[20px] bg-white p-4">
-          <span className="label-caps text-[#1D5FBF]">Radverkehr</span>
-          <span
-            className="flex h-[54px] items-end gap-1.5"
-            role="img"
-            aria-label={`Radverkehr der letzten Tage, zuletzt ${Math.round((radLast / radMax) * 100)} Prozent vom Wochenrekord`}
-          >
-            {radVals.slice(-5).map((v, i, arr) => (
-              <span
-                key={i}
-                className="flex-1 rounded-md"
-                style={{ height: `${(v / radMax) * 100}%`, background: i === arr.length - 1 ? "#1D5FBF" : "var(--minga-bar)" }}
-              />
-            ))}
-          </span>
-          <span className="font-display text-2xl font-extrabold">
-            {radVals.length ? `${Math.round((radLast / radMax) * 100)} %` : "–"}
-          </span>
-        </Link>
       </div>
 
       <SmileIndex districtId={districtId} />
@@ -433,6 +400,7 @@ function SmileIndex({ districtId }: { districtId: number | null }) {
 /* ---------------- In deinem Viertel ---------------- */
 function DistrictEvents({ districtId }: { districtId: number | null }) {
   const [events, setEvents] = useState<EventItem[]>([]);
+  const [open, setOpen] = useState<{ ev: EventItem; color: (typeof EVENT_COLORS)[number] } | null>(null);
 
   useEffect(() => {
     const filter = districtId ? `district_id.eq.${districtId},district_id.is.null` : "district_id.is.null";
@@ -440,10 +408,11 @@ function DistrictEvents({ districtId }: { districtId: number | null }) {
       .from("events")
       .select("*")
       .or(filter)
-      .gte("starts_at", `${todayMunich()}T00:00:00`)
+      .gte("starts_at", new Date().toISOString())
+      .lte("starts_at", new Date(Date.now() + 14 * 86400000).toISOString())
       .order("starts_at")
-      .limit(3)
-      .then(({ data }) => setEvents((data as EventItem[]) ?? []));
+      .limit(60)
+      .then(({ data }) => setEvents(pickBest((data as EventItem[]) ?? [], districtId)));
   }, [districtId]);
 
   if (!events.length) return null;
@@ -455,9 +424,13 @@ function DistrictEvents({ districtId }: { districtId: number | null }) {
         {events.map((ev, i) => {
           const d = new Date(ev.starts_at);
           const c = EVENT_COLORS[i % EVENT_COLORS.length];
-          const time = d.toLocaleTimeString("de-DE", { hour: "numeric", minute: "2-digit", timeZone: "Europe/Berlin" });
           return (
-            <div key={ev.id} className="flex items-center gap-3.5 rounded-[18px] bg-white p-3">
+            <button
+              key={ev.id}
+              type="button"
+              onClick={() => setOpen({ ev, color: c })}
+              className="flex items-center gap-3.5 rounded-[18px] bg-white p-3 text-left active:scale-[0.99]"
+            >
               <div className="flex h-14 w-[52px] shrink-0 flex-col items-center justify-center rounded-[14px]" style={{ background: c.bg, color: c.fg }}>
                 <span className="text-[11px] font-bold uppercase">
                   {d.toLocaleDateString("de-DE", { weekday: "short", timeZone: "Europe/Berlin" }).replace(".", "")}
@@ -469,14 +442,160 @@ function DistrictEvents({ districtId }: { districtId: number | null }) {
               <div className="flex flex-1 flex-col gap-0.5">
                 <span className="text-[15px] font-bold">{ev.title}</span>
                 <span className="text-[13px] text-[#555B66]">
-                  {time.replace(":00", "")} Uhr{ev.location ? ` · ${ev.location}` : ""}
+                  {eventTime(d)} Uhr{ev.location ? ` · ${ev.location}` : ""}
                 </span>
               </div>
               <IconChevronRight color="#9AA0AA" />
-            </div>
+            </button>
           );
         })}
       </div>
+      {open && <EventSheet ev={open.ev} color={open.color} onClose={() => setOpen(null)} />}
     </>
+  );
+}
+
+/**
+ * Die 3 besten nächsten Termine: KI-Score (manuelle Termine zählen als 8), Bonus für Termine direkt im Viertel,
+ * Abzug je Tag Entfernung. Angezeigt werden sie dann nach Datum sortiert.
+ */
+function pickBest(list: EventItem[], districtId: number | null) {
+  const now = Date.now();
+  const rank = (e: EventItem) =>
+    (e.score ?? 8) + (districtId && e.district_id === districtId ? 2.5 : 0) - ((new Date(e.starts_at).getTime() - now) / 86400000) * 0.5;
+  return [...list]
+    .sort((a, b) => rank(b) - rank(a))
+    .slice(0, 3)
+    .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+}
+
+const eventTime = (d: Date) =>
+  d.toLocaleTimeString("de-DE", { hour: "numeric", minute: "2-digit", timeZone: "Europe/Berlin" }).replace(":00", "");
+
+/** Termin-Details: Datum, Uhrzeit, Ort, Beschreibung – mit Karte und Kalender */
+function EventSheet({ ev, color, onClose }: { ev: EventItem; color: (typeof EVENT_COLORS)[number]; onClose: () => void }) {
+  const d = new Date(ev.starts_at);
+  const date = d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Berlin" });
+  const place = ev.location ? `${ev.location}, München` : null;
+  const isApple = typeof navigator !== "undefined" && /iPhone|iPad|Macintosh/i.test(navigator.userAgent);
+  const mapUrl = place
+    ? isApple
+      ? `https://maps.apple.com/?q=${encodeURIComponent(place)}`
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`
+    : null;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  function addToCalendar() {
+    const stamp = (t: Date) => t.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+    const esc = (t: string) => t.replace(/\\/g, "\\\\").replace(/[,;]/g, (m) => `\\${m}`).replace(/\n/g, "\\n");
+    const ics = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//minga.//DE",
+      "BEGIN:VEVENT",
+      `UID:${ev.id}@minga`,
+      `DTSTAMP:${stamp(new Date())}`,
+      `DTSTART:${stamp(d)}`,
+      `DTEND:${stamp(new Date(d.getTime() + 2 * 60 * 60 * 1000))}`,
+      `SUMMARY:${esc(ev.title)}`,
+      ...(place ? [`LOCATION:${esc(place)}`] : []),
+      ...(ev.description ? [`DESCRIPTION:${esc(ev.description)}`] : []),
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ].join("\r\n");
+    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${ev.title.replace(/[^\p{L}\d]+/gu, "-").slice(0, 40) || "termin"}.ics`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[rgba(14,15,18,0.6)]" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="event-title"
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[85dvh] w-full max-w-[430px] flex-col gap-4 overflow-y-auto rounded-t-[28px] bg-white px-5 pt-5 pb-[max(28px,env(safe-area-inset-bottom))] motion-safe:animate-[minga-event-in_220ms_ease-out]"
+      >
+        <style>{`@keyframes minga-event-in{0%{transform:translateY(40px);opacity:0}100%{transform:none;opacity:1}}`}</style>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex h-16 w-[60px] shrink-0 flex-col items-center justify-center rounded-[16px]" style={{ background: color.bg, color: color.fg }}>
+            <span className="text-xs font-bold uppercase">
+              {d.toLocaleDateString("de-DE", { weekday: "short", timeZone: "Europe/Berlin" }).replace(".", "")}
+            </span>
+            <span className="font-display text-2xl leading-none font-extrabold">
+              {d.toLocaleDateString("de-DE", { day: "numeric", timeZone: "Europe/Berlin" }).replace(".", "")}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Schließen"
+            className="flex size-11 items-center justify-center rounded-full bg-[#F3F5F8] text-xl leading-none font-bold text-[#555B66]"
+          >
+            ×
+          </button>
+        </div>
+
+        <h2 id="event-title" className="font-display text-[26px] leading-tight font-extrabold">
+          {ev.title}
+        </h2>
+
+        <div className="flex flex-col gap-2 rounded-[18px] bg-[#F3F5F8] p-3.5 text-[15px]">
+          <span>
+            <span className="font-semibold">Wann:</span> {date}, {eventTime(d)} Uhr
+          </span>
+          {ev.location && (
+            <span>
+              <span className="font-semibold">Wo:</span> {ev.location}
+            </span>
+          )}
+          <span>
+            <span className="font-semibold">Viertel:</span> {ev.district_id ? districtShort(ev.district_id) : "ganz München"}
+          </span>
+        </div>
+
+        <p className="text-base leading-normal">{ev.description || "Mehr Infos gibt's direkt vor Ort – schau einfach vorbei!"}</p>
+        {ev.source === "muenchen.de" && <p className="-mt-2 text-xs text-[#555B66]">Quelle: muenchen.de · ausgewählt von der minga.-KI</p>}
+
+        <div className="flex flex-col gap-2 pt-1">
+          {mapUrl && (
+            <a
+              href={mapUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-h-13 items-center justify-center rounded-full bg-[#FFC81E] py-3.5 text-base font-bold text-[#15161A]"
+            >
+              Auf der Karte zeigen
+            </a>
+          )}
+          {ev.url && (
+            <a
+              href={ev.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-h-13 items-center justify-center rounded-full border border-[#D5DAE1] py-3.5 text-base font-bold text-[#15161A]"
+            >
+              Mehr Infos & Tickets
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={addToCalendar}
+            className="min-h-13 rounded-full border border-[#D5DAE1] py-3.5 text-base font-bold text-[#15161A]"
+          >
+            In meinen Kalender
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
