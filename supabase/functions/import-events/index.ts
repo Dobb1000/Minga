@@ -1,7 +1,7 @@
 // import-events – holt aktuelle Termine von muenchen.de, lässt die KI die schönsten auswählen, bewerten und
 // einem Stadtbezirk zuordnen und speichert sie in public.events. Die Startseite zeigt pro Viertel die 3 besten nächsten.
 //
-// Aufruf: Admin → Inhalte → Termine → „Termine von muenchen.de holen“ (oder per curl mit Service-Role-Key, z. B. täglich)
+// Aufruf: automatisch alle 2 Std. (pg_cron, Migration 20261128240000_cron.sql) oder Admin → Inhalte → Termine → „Termine holen“
 // Secrets: ANTHROPIC_API_KEY (wie moderate-post). Optional: EVENTS_MODEL (Default claude-haiku-5-5)
 //
 // Die Webseiten sind fremde Inhalte → wie bei den News gegen Prompt Injection gehärtet:
@@ -10,6 +10,8 @@
 
 import { createClient } from "@supabase/supabase-js"
 import { findProfanity } from "../_shared/profanity.mjs"
+import { isAdminOrCron } from "../_shared/auth.ts"
+import { htmlToText } from "../_shared/html.mjs"
 
 const MODEL = Deno.env.get("EVENTS_MODEL") ?? Deno.env.get("MODERATION_MODEL") ?? "claude-haiku-5-5"
 const API_KEY = Deno.env.get("ANTHROPIC_API_KEY")
@@ -43,53 +45,9 @@ const CORS = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } })
 
-// ---------------------------------------------------------------------------
-// Admin-Check (wie send-push: über is_admin() mit dem Token, ohne Session-Lookup)
-// ---------------------------------------------------------------------------
-async function isAuthorized(req: Request) {
-  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim()
-  if (!token) return false
-  if (token === SERVICE_KEY) return true
-  const asUser = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY") ?? SERVICE_KEY, {
-    global: { headers: { Authorization: `Bearer ${token}` } },
-    auth: { persistSession: false, autoRefreshToken: false },
-  })
-  const { data, error } = await asUser.rpc("is_admin")
-  return !error && data === true
-}
-
-// ---------------------------------------------------------------------------
-// HTML → lesbarer Text (Links bleiben als [URL] erhalten)
-// ---------------------------------------------------------------------------
-const ENTITIES: Record<string, string> = {
-  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", ndash: "–", mdash: "—", hellip: "…",
-  auml: "ä", ouml: "ö", uuml: "ü", Auml: "Ä", Ouml: "Ö", Uuml: "Ü", szlig: "ß", euro: "€", bdquo: "„", ldquo: "“", rdquo: "”",
-}
-
-export function htmlToText(html: string, base: string) {
-  let t = html
-    .replace(/<(script|style|noscript|svg|head|header|footer|nav|form|iframe)\b[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<!--[\s\S]*?-->/g, " ")
-  t = t.replace(/<a\b[^>]*href\s*=\s*"([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, (_, href: string, inner: string) => {
-    let url = ""
-    try {
-      url = new URL(href.replace(/&amp;/g, "&"), base).href
-    } catch {
-      url = ""
-    }
-    const keep = /\/veranstaltungen\/|muenchenticket\.de/.test(url) && !/[?&]page=|search=1/.test(url)
-    return ` ${inner} ${keep ? `[${url}]` : ""} `
-  })
-  t = t
-    .replace(/<(br|\/p|\/div|\/li|\/h\d|\/article|\/section|\/tr)\b[^>]*>/gi, "\n")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
-    .replace(/&([a-z]+);/gi, (m, n) => ENTITIES[n] ?? m)
-    .replace(/[ \t\r\f\v]+/g, " ")
-    .replace(/\n\s*/g, "\n")
-    .replace(/\n{2,}/g, "\n")
-    .trim()
+/** muenchen.de-Liste als Text, Links zu Termin-/Ticketseiten bleiben erhalten */
+function listText(html: string, base: string) {
+  let t = htmlToText(html, base, (url: string) => /\/veranstaltungen\/|muenchenticket\.de/.test(url) && !/[?&]page=|search=1/.test(url))
   // erst ab der Ergebnisliste lesen (spart Tokens)
   const start = t.search(/\d+\s*-\s*\d+\s+von\s+\d+\s+Veranstaltungen/i)
   if (start > 0) t = t.slice(start)
@@ -251,7 +209,7 @@ async function importSource(src: (typeof SOURCES)[number]) {
     signal: AbortSignal.timeout(20000),
   })
   if (!res.ok) throw new Error(`${src.url}: HTTP ${res.status}`)
-  const text = htmlToText(await res.text(), src.url)
+  const text = listText(await res.text(), src.url)
   if (text.length < 200) throw new Error(`${src.url}: keine Terminliste gefunden`)
   const raw = await askClaude(text, src.category)
   return raw.map((e) => toRow(e, src.category)).filter((r): r is NonNullable<typeof r> => r !== null)
@@ -261,7 +219,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS })
   if (req.method !== "POST") return json({ error: "Nur POST" }, 405)
   try {
-    if (!(await isAuthorized(req))) return json({ error: "Nur für Admins" }, 403)
+    if (!(await isAdminOrCron(req))) return json({ error: "Nur für Admins" }, 403)
     if (!API_KEY) return json({ error: "ANTHROPIC_API_KEY fehlt" }, 500)
 
     const results = await Promise.allSettled(SOURCES.map(importSource))

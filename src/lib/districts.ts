@@ -29,3 +29,22 @@ export const DISTRICTS: { id: number; name: string; short: string }[] = [
 export function districtShort(id: number | null | undefined) {
   return DISTRICTS.find((d) => d.id === id)?.short ?? "München";
 }
+
+/** Ungefähre Mittelpunkte der Stadtbezirke (für „was ist in meiner Nähe“) */
+const CENTERS: Record<number, [number, number]> = {
+  1: [48.137, 11.582], 2: [48.13, 11.565], 3: [48.15, 11.57], 4: [48.165, 11.57], 5: [48.128, 11.595],
+  6: [48.118, 11.545], 7: [48.115, 11.52], 8: [48.134, 11.537], 9: [48.155, 11.525], 10: [48.18, 11.51],
+  11: [48.19, 11.57], 12: [48.18, 11.6], 13: [48.155, 11.625], 14: [48.125, 11.635], 15: [48.125, 11.68],
+  16: [48.1, 11.64], 17: [48.105, 11.595], 18: [48.095, 11.575], 19: [48.085, 11.525], 20: [48.115, 11.48],
+  21: [48.15, 11.46], 22: [48.155, 11.4], 23: [48.19, 11.465], 24: [48.21, 11.545], 25: [48.14, 11.5],
+};
+
+/** Entfernung zwischen zwei Bezirken in km (Luftlinie der Mittelpunkte), null wenn unbekannt */
+export function districtDistanceKm(a: number | null | undefined, b: number | null | undefined) {
+  const p = a ? CENTERS[a] : undefined;
+  const q = b ? CENTERS[b] : undefined;
+  if (!p || !q) return null;
+  const dy = (p[0] - q[0]) * 111.2;
+  const dx = (p[1] - q[1]) * 111.2 * Math.cos((p[0] * Math.PI) / 180);
+  return Math.hypot(dx, dy);
+}

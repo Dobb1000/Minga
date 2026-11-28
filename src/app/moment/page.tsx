@@ -83,7 +83,8 @@ export default function MomentPage() {
       let query = getSupabase()
         .from("moments")
         .select(MOMENT_COLS)
-        .eq("status", "approved");
+        .eq("status", "approved")
+        .eq("day", todayMunich()); // um 0:00 startet die Pinnwand leer – jeder Tag neue Momente
       if (districtFilter !== null) query = query.eq("district_id", districtFilter);
       const { data, error } = await query.order("created_at", { ascending: false }).limit(30);
       if (error) {

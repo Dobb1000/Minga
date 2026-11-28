@@ -532,6 +532,13 @@
       "verify_jwt": false,
       "import_map": "./functions/import-events/deno.json",
       "entrypoint": "./functions/import-events/index.ts"
+    },
+    "import-news": {
+      "enabled": true,
+      // Prüft selbst: Admin oder Zeitsteuerung (siehe _shared/auth.ts)
+      "verify_jwt": false,
+      "import_map": "./functions/import-news/deno.json",
+      "entrypoint": "./functions/import-news/index.ts"
     }
   }
 }

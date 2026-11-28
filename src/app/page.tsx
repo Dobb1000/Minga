@@ -10,7 +10,7 @@ import { OnboardingTour } from "@/components/onboarding-tour";
 import { useDistrict } from "@/components/district-provider";
 import { IconCheck, IconChevronRight, IconSun, IconUp } from "@/components/icons";
 import { NewsImage } from "@/components/news-image";
-import { districtShort } from "@/lib/districts";
+import { districtDistanceKm, districtShort } from "@/lib/districts";
 import { getSupabase } from "@/lib/supabase/client";
 import { MOMENT_COLS, type EventItem, type Moment } from "@/lib/types";
 import { useNews } from "@/lib/use-news";
@@ -110,8 +110,9 @@ function MomentOfTheDay() {
       .from("moments")
       .select(MOMENT_COLS)
       .eq("status", "approved")
-      .order("day", { ascending: false })
+      .eq("day", todayMunich()) // nur von heute – ab 0:00 sucht München den neuen Moment des Tages
       .order("hearts", { ascending: false })
+      .order("created_at", { ascending: true })
       .limit(1)
       .maybeSingle()
       .then(({ data }) => {
@@ -359,6 +360,7 @@ const CONFETTI = Array.from({ length: 14 }, (_, i) => {
 /* ---------------- Lächel-Index ---------------- */
 function SmileIndex({ districtId }: { districtId: number | null }) {
   const [score, setScore] = useState<{ today: number; yesterday: number } | null>(null);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     if (!districtId) return;
@@ -367,33 +369,160 @@ function SmileIndex({ districtId }: { districtId: number | null }) {
       .then(({ data }) => setScore((data as { today: number; yesterday: number }[] | null)?.[0] ?? null));
   }, [districtId]);
 
-  if (!score) return null;
+  if (!score || !districtId) return null;
   const C = 2 * Math.PI * 34;
   const delta = score.today - score.yesterday;
 
   return (
-    <section className="flex items-center gap-4 rounded-3xl bg-white p-[18px]">
-      <svg width="84" height="84" viewBox="0 0 84 84" role="img" aria-label={`Lächel-Index ${score.today} von 100`} className="shrink-0">
-        <circle cx="42" cy="42" r="34" fill="none" stroke="#FFF1C2" strokeWidth="10" />
-        <circle
-          cx="42" cy="42" r="34" fill="none" stroke="#FFC81E" strokeWidth="10" strokeLinecap="round"
-          strokeDasharray={`${(score.today / 100) * C} ${C}`} transform="rotate(-90 42 42)"
-        />
-        <text x="42" y="49" textAnchor="middle" className="font-display" fontWeight="800" fontSize="22" fill="#15161A">
-          {score.today}
-        </text>
-      </svg>
-      <div className="flex flex-col gap-1">
-        <span className="label-caps text-[#A37800]">Lächel-Index</span>
-        <span className="font-display text-[19px] leading-tight font-semibold">{districtShort(districtId)} lächelt heute</span>
-        {delta !== 0 && (
-          <span className={`inline-flex items-center gap-1 text-[13px] font-semibold ${delta > 0 ? "text-[#18794E]" : "text-[#8A5A00]"}`}>
-            <span className={delta < 0 ? "rotate-180" : ""}><IconUp /></span>
-            {delta > 0 ? "+" : ""}{delta} seit gestern
-          </span>
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="flex items-center gap-4 rounded-3xl bg-white p-[18px] text-left active:scale-[0.99]"
+        aria-label={`Lächel-Index ${score.today} Prozent – Erklärung öffnen`}
+      >
+        <svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true" className="shrink-0">
+          <circle cx="42" cy="42" r="34" fill="none" stroke="#FFF1C2" strokeWidth="10" />
+          <circle
+            cx="42" cy="42" r="34" fill="none" stroke="#FFC81E" strokeWidth="10" strokeLinecap="round"
+            strokeDasharray={`${(score.today / 100) * C} ${C}`} transform="rotate(-90 42 42)"
+          />
+          <text x="42" y="49" textAnchor="middle" className="font-display" fontWeight="800" fontSize="20" fill="#15161A">
+            {score.today}%
+          </text>
+        </svg>
+        <div className="flex flex-1 flex-col gap-1">
+          <span className="label-caps text-[#A37800]">Lächel-Index</span>
+          <span className="font-display text-[19px] leading-tight font-semibold">{districtShort(districtId)} lächelt heute</span>
+          {delta !== 0 && (
+            <span className={`inline-flex items-center gap-1 text-[13px] font-semibold ${delta > 0 ? "text-[#18794E]" : "text-[#8A5A00]"}`}>
+              <span className={delta < 0 ? "rotate-180" : ""}><IconUp /></span>
+              {delta > 0 ? "+" : ""}{delta} % seit gestern
+            </span>
+          )}
+          <span className="text-xs font-semibold text-[#555B66]">Wie kommt das zustande? →</span>
+        </div>
+      </button>
+      {open && <SmileSheet districtId={districtId} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+type SmileDay = { day: string; moments: number; challenges: number; hearts: number; score: number };
+
+/** Große Ansicht: Lächel-Index in %, aufgeschlüsselt nach Grundstimmung, Momenten, Challenges und Herzen */
+function SmileSheet({ districtId, onClose }: { districtId: number; onClose: () => void }) {
+  const [days, setDays] = useState<SmileDay[] | null>(null);
+
+  useEffect(() => {
+    getSupabase()
+      .rpc("smile_index_details", { p_district: districtId })
+      .then(({ data }) => setDays((data as SmileDay[] | null) ?? []));
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [districtId, onClose]);
+
+  const today = days?.[0];
+  const yesterday = days?.[1];
+  const parts = today
+    ? [
+        { label: "Grundstimmung", detail: "jedes Viertel startet mit 50 %", value: 50, color: "#FFE48A" },
+        { label: "Geteilte Momente", detail: `${today.moments} × 6 %`, value: today.moments * 6, color: "#B4235A" },
+        { label: "Geschaffte Challenges", detail: `${today.challenges} × 2 %`, value: today.challenges * 2, color: "#18794E" },
+        { label: "Herzen für Momente", detail: `${today.hearts} Herzen · je 10 = 1 %`, value: Math.floor(today.hearts / 10), color: "#1D5FBF" },
+      ]
+    : [];
+  const raw = parts.reduce((sum, p) => sum + p.value, 0);
+  const capped = raw > 100;
+  const C = 2 * Math.PI * 70;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[rgba(14,15,18,0.6)]" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="smile-title"
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[90dvh] w-full max-w-[430px] flex-col gap-4 overflow-y-auto rounded-t-[28px] bg-white px-5 pt-5 pb-[max(28px,env(safe-area-inset-bottom))] motion-safe:animate-[minga-event-in_220ms_ease-out]"
+      >
+        <style>{`@keyframes minga-event-in{0%{transform:translateY(40px);opacity:0}100%{transform:none;opacity:1}}`}</style>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-col gap-0.5">
+            <span className="label-caps text-[#A37800]">Lächel-Index</span>
+            <h2 id="smile-title" className="font-display text-[24px] leading-tight font-extrabold">
+              So lächelt {districtShort(districtId)} heute
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Schließen"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#F3F5F8] text-xl leading-none font-bold text-[#555B66]"
+          >
+            ×
+          </button>
+        </div>
+
+        {!today ? (
+          <div className="h-[340px] animate-pulse rounded-3xl bg-[#F3F5F8]" />
+        ) : (
+          <>
+            <div className="flex flex-col items-center gap-1 py-1">
+              <svg width="170" height="170" viewBox="0 0 170 170" role="img" aria-label={`${today.score} Prozent`}>
+                <circle cx="85" cy="85" r="70" fill="none" stroke="#FFF1C2" strokeWidth="16" />
+                <circle
+                  cx="85" cy="85" r="70" fill="none" stroke="#FFC81E" strokeWidth="16" strokeLinecap="round"
+                  strokeDasharray={`${(today.score / 100) * C} ${C}`} transform="rotate(-90 85 85)"
+                />
+                <text x="85" y="97" textAnchor="middle" className="font-display" fontWeight="800" fontSize="40" fill="#15161A">
+                  {today.score}%
+                </text>
+              </svg>
+              {yesterday && (
+                <span className="text-sm font-semibold text-[#555B66]">
+                  Gestern: {yesterday.score} %
+                  {today.score !== yesterday.score && ` (${today.score > yesterday.score ? "+" : ""}${today.score - yesterday.score} %)`}
+                </span>
+              )}
+            </div>
+
+            {/* Zusammensetzung als gestapelter Balken */}
+            <div className="flex h-4 w-full overflow-hidden rounded-full bg-[#F3F5F8]" aria-hidden="true">
+              {parts.map((p) => (
+                <span key={p.label} style={{ width: `${(Math.min(p.value, 100) / Math.max(100, raw)) * 100}%`, background: p.color }} />
+              ))}
+            </div>
+
+            <div className="flex flex-col rounded-[18px] bg-[#F3F5F8] px-3.5">
+              {parts.map((p, i) => (
+                <div key={p.label} className={`flex items-center gap-3 py-3 ${i < parts.length - 1 ? "border-b border-[#E1E5EB]" : ""}`}>
+                  <span aria-hidden="true" className="size-3 shrink-0 rounded-full" style={{ background: p.color }} />
+                  <span className="flex flex-1 flex-col">
+                    <span className="text-[15px] font-semibold">{p.label}</span>
+                    <span className="text-[13px] text-[#555B66]">{p.detail}</span>
+                  </span>
+                  <span className="font-display text-lg font-extrabold">{i === 0 ? "" : "+"}{p.value} %</span>
+                </div>
+              ))}
+            </div>
+            <p className="text-center text-sm text-[#555B66]">
+              {capped
+                ? `Zusammen ${raw} % – mehr als 100 % geht nicht, ${districtShort(districtId)} strahlt heute voll! 🎉`
+                : `50 + ${raw - 50} = ${today.score} %`}
+            </p>
+
+            <div className="flex flex-col gap-2 rounded-[18px] border border-[#FFE48A] bg-[#FFF8E1] p-3.5">
+              <span className="text-[15px] font-bold">So bringst du dein Viertel zum Lächeln</span>
+              <span className="text-sm leading-snug">📸 Teil einen schönen Moment (+6 %)</span>
+              <span className="text-sm leading-snug">✅ Schaff die Tageschallenge (+2 %)</span>
+              <span className="text-sm leading-snug">❤️ Verteil Herzen an Momente (10 Herzen = +1 %)</span>
+              <span className="text-xs text-[#555B66]">Gezählt wird nur, was heute in {districtShort(districtId)} passiert. Um Mitternacht startet jedes Viertel wieder bei 50 %.</span>
+            </div>
+          </>
         )}
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -403,15 +532,14 @@ function DistrictEvents({ districtId }: { districtId: number | null }) {
   const [open, setOpen] = useState<{ ev: EventItem; color: (typeof EVENT_COLORS)[number] } | null>(null);
 
   useEffect(() => {
-    const filter = districtId ? `district_id.eq.${districtId},district_id.is.null` : "district_id.is.null";
+    // Alle Termine der nächsten 14 Tage – gerankt wird nach Nähe zum eigenen Viertel
     getSupabase()
       .from("events")
       .select("*")
-      .or(filter)
       .gte("starts_at", new Date().toISOString())
       .lte("starts_at", new Date(Date.now() + 14 * 86400000).toISOString())
       .order("starts_at")
-      .limit(60)
+      .limit(150)
       .then(({ data }) => setEvents(pickBest((data as EventItem[]) ?? [], districtId)));
   }, [districtId]);
 
@@ -419,7 +547,10 @@ function DistrictEvents({ districtId }: { districtId: number | null }) {
 
   return (
     <>
-      <h2 className="font-display px-1 pt-1 text-xl font-semibold">In deinem Viertel</h2>
+      <div className="flex items-baseline justify-between px-1 pt-1">
+        <h2 className="font-display text-xl font-semibold">Termine</h2>
+        {districtId && <span className="text-[13px] text-[#555B66]">nah an {districtShort(districtId)}</span>}
+      </div>
       <div className="-mt-1.5 flex flex-col gap-2.5">
         {events.map((ev, i) => {
           const d = new Date(ev.starts_at);
@@ -444,6 +575,9 @@ function DistrictEvents({ districtId }: { districtId: number | null }) {
                 <span className="text-[13px] text-[#555B66]">
                   {eventTime(d)} Uhr{ev.location ? ` · ${ev.location}` : ""}
                 </span>
+                <span className="text-xs font-semibold" style={{ color: c.fg }}>
+                  {ev.district_id ? (ev.district_id === districtId ? "In deinem Viertel" : districtShort(ev.district_id)) : "Ganz München"}
+                </span>
               </div>
               <IconChevronRight color="#9AA0AA" />
             </button>
@@ -456,17 +590,20 @@ function DistrictEvents({ districtId }: { districtId: number | null }) {
 }
 
 /**
- * Die 3 besten nächsten Termine: KI-Score (manuelle Termine zählen als 8), Bonus für Termine direkt im Viertel,
- * Abzug je Tag Entfernung. Angezeigt werden sie dann nach Datum sortiert.
+ * Die 3 passendsten Termine: vor allem Nähe zum eigenen Viertel (gleiches Viertel > Nachbarviertel > weiter weg;
+ * Termine für ganz München liegen dazwischen), dazu KI-Score (manuelle Termine = 8) und wie bald er ist.
+ * Reihenfolge der Anzeige = Ranking.
  */
 function pickBest(list: EventItem[], districtId: number | null) {
   const now = Date.now();
-  const rank = (e: EventItem) =>
-    (e.score ?? 8) + (districtId && e.district_id === districtId ? 2.5 : 0) - ((new Date(e.starts_at).getTime() - now) / 86400000) * 0.5;
-  return [...list]
-    .sort((a, b) => rank(b) - rank(a))
-    .slice(0, 3)
-    .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  const near = (e: EventItem) => {
+    if (!districtId) return 0;
+    if (e.district_id === districtId) return 6;
+    const km = districtDistanceKm(districtId, e.district_id);
+    return km === null ? 1.5 : Math.max(-3, 4 - km * 0.8); // ganz München ≈ ein paar km entfernt
+  };
+  const rank = (e: EventItem) => near(e) + (e.score ?? 8) * 0.6 - ((new Date(e.starts_at).getTime() - now) / 86400000) * 0.35;
+  return [...list].sort((a, b) => rank(b) - rank(a)).slice(0, 3);
 }
 
 const eventTime = (d: Date) =>

@@ -70,6 +70,8 @@ async function adminFromToken(token: string): Promise<string | null> {
 
 /** Nur eingeloggte Admins (oder der Service-Role-Key, z. B. per curl) dürfen prüfen lassen */
 async function isAuthorized(req: Request) {
+  const cron = Deno.env.get("CRON_SECRET")
+  if (cron && req.headers.get("x-cron-secret") === cron) return true
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim()
   if (!token) return false
   if (token === SERVICE_KEY) return true

@@ -198,6 +198,34 @@ function NewsAdmin({ notify }: { notify: Notify }) {
     load();
   }
 
+  /** Neue Artikel bei AZ „Das ist gut“, Stadt, TUM, LMU suchen – läuft sonst automatisch alle 2 Std. */
+  async function fetchNews() {
+    setProgress("Suche neue News … (bis 1 Min.)");
+    const { data, error } = await getSupabase().functions.invoke<{ new: number; approved: number; rejected: number; errors: string[] }>(
+      "import-news",
+      { body: {} },
+    );
+    setProgress(null);
+    if (error) {
+      let msg = error.message;
+      try {
+        const j = await (error as { context?: Response }).context?.json();
+        if (j?.error) msg = j.error;
+      } catch {
+        /* keine JSON-Antwort */
+      }
+      return notify(`News-Import: ${msg}`, true);
+    }
+    notify(
+      data?.new
+        ? `${data.new} neue Artikel: ${data.approved} freigegeben, ${data.rejected} abgelehnt`
+        : `Keine neuen Artikel gefunden${data?.errors?.length ? ` · ${data.errors.length} Quelle(n) nicht erreichbar` : ""}`,
+      !!data?.errors?.length && !data?.new,
+    );
+    if (data?.errors?.length) console.warn("[import-news]", data.errors);
+    load();
+  }
+
   /** Alle News löschen und die Standard-News (news_muenchen.sql) neu einfügen – danach prüft die KI automatisch */
   async function resetNews() {
     setProgress("Lösche alle News …");
@@ -262,6 +290,7 @@ function NewsAdmin({ notify }: { notify: Notify }) {
             {!progress && (
               <ConfirmBtn label="Alle löschen & neu laden" confirmLabel="Wirklich alle News ersetzen" onConfirm={resetNews} />
             )}
+            {!progress && <Btn onClick={fetchNews}>🔄 Neue News holen</Btn>}
             <Btn variant="dark" onClick={() => checkAll("all")} disabled={!!progress || !items.length}>
               {progress ?? "✨ Alle News von der KI prüfen"}
             </Btn>
