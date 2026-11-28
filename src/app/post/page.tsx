@@ -71,6 +71,14 @@ function NewPost() {
         throw insErr;
       }
 
+      // KI-Filter aus? Dann hat die DB den Post schon freigegeben.
+      const { data: fresh } = await supabase.from("posts").select("status").eq("id", post.id).single();
+      if (fresh?.status === "approved") {
+        setPhase("approved");
+        refreshProfile();
+        return;
+      }
+
       setPhase("moderating");
       const { data, error: fnErr } = await supabase.functions.invoke("moderate-post", {
         body: { post_id: post.id },
