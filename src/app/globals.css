@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* dark:-Variante für neue Komponenten: <div className="bg-white dark:bg-[#1A1D23]"> */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --font-sans: var(--font-inter);
   --font-display: var(--font-bricolage);
@@ -73,3 +76,116 @@ textarea:focus-visible {
   .minga-pop, .minga-ring, .minga-confetti, .minga-bump, .minga-reveal, .minga-bar { animation: none; }
   .minga-ring, .minga-confetti { display: none; }
 }
+
+
+/* =====================================================================
+   DARKMODE
+   Aktiv, wenn <html class="dark"> (gesetzt vom Theme-Script im Layout).
+   Statt jede Komponente anzufassen, werden die festen Design-Farben hier
+   zentral auf dunkle Gegenstücke umgemappt. Unlayered → schlägt Tailwind-Utilities.
+   Neue Farben im Code? → hier ergänzen (oder dark:-Klassen nutzen).
+   ===================================================================== */
+html.dark {
+  color-scheme: dark;
+  --dm-bg: #0f1115;        /* Seiten-Hintergrund (statt #F3F5F8) */
+  --dm-card: #1a1d23;      /* Karten (statt weiß) */
+  --dm-card-2: #22262e;    /* Chips, Inputs, Skeletons */
+  --dm-line: #2c313a;      /* Trennlinien */
+  --dm-line-2: #3a404b;    /* Rahmen */
+  --dm-text: #eceef2;      /* statt #15161A */
+  --dm-muted: #a3a9b4;     /* statt #555B66 */
+  --dm-faint: #7d8490;
+}
+html.dark,
+html.dark body {
+  background: #08090b;
+  color: var(--dm-text);
+}
+html.dark a:focus-visible,
+html.dark button:focus-visible,
+html.dark input:focus-visible,
+html.dark textarea:focus-visible {
+  outline-color: var(--dm-text);
+}
+
+/* ---------- Flächen ---------- */
+.dark .bg-\[\#F3F5F8\] { background-color: var(--dm-bg); }
+.dark .bg-white { background-color: var(--dm-card); }
+.dark .bg-white\/90 { background-color: rgb(26 29 35 / 0.9); }
+.dark .bg-white\/70 { background-color: rgb(26 29 35 / 0.7); }
+.dark .bg-\[\#FAFBFC\] { background-color: #14171c; }
+.dark .bg-\[\#E7EAEF\],
+.dark .bg-\[\#EEF0F3\],
+.dark .bg-\[\#D5DAE1\],
+.dark .bg-\[\#D5D9E0\],
+.dark .bg-\[\#C9CFD8\] { background-color: var(--dm-card-2); }
+.dark .bg-\[\#15161A\] { background-color: #2c313a; }
+.dark .bg-black { background-color: #000; }
+
+/* Pastelltöne → dunkel getönt */
+.dark .bg-\[\#FFF6D6\],
+.dark .bg-\[\#FFF1C2\] { background-color: #3a3112; }
+.dark .bg-\[\#DFF2E8\] { background-color: #12332a; }
+.dark .bg-\[\#FDECEC\] { background-color: #3a1717; }
+.dark .bg-\[\#E3ECFA\] { background-color: #172742; }
+.dark .bg-\[\#F7D9E4\],
+.dark .bg-\[\#FBE3EC\],
+.dark .bg-\[\#F7E3EB\] { background-color: #3a1726; }
+.dark .bg-\[\#DDF3FC\],
+.dark .bg-\[\#C8EAF6\] { background-color: #0f2e3a; }
+.dark .bg-\[\#EFEBFF\] { background-color: #241d45; }
+
+/* ---------- Text ---------- */
+.dark .text-\[\#15161A\] { color: var(--dm-text); }
+.dark .text-\[\#555B66\],
+.dark .text-\[\#6B717C\] { color: var(--dm-muted); }
+.dark .text-\[\#3A3F48\] { color: #c5cad3; }
+.dark .text-\[\#9AA0AA\],
+.dark .text-\[\#8A93A0\] { color: var(--dm-faint); }
+.dark .text-\[\#1D5FBF\] { color: #7fb0ff; }
+.dark .text-\[\#17396E\] { color: #a9c8ff; }
+.dark .text-\[\#B4235A\],
+.dark .text-\[\#8A1C47\],
+.dark .text-\[\#6E1838\] { color: #f28ab3; }
+.dark .text-\[\#7A5A00\],
+.dark .text-\[\#8A5A00\],
+.dark .text-\[\#A37800\],
+.dark .text-\[\#B45309\] { color: #f2c94c; }
+.dark .text-\[\#12513A\],
+.dark .text-\[\#18794E\] { color: #6fd3a0; }
+.dark .text-\[\#8F1D1D\],
+.dark .text-\[\#B42318\] { color: #ff8a80; }
+.dark .text-\[\#5B3FD1\] { color: #b3a3ff; }
+.dark .text-\[\#176C8D\],
+.dark .text-\[\#3F6474\] { color: #7ccfea; }
+.dark .text-\[\#0F766E\] { color: #5fd4c6; }
+
+/* ---------- Rahmen & Linien ---------- */
+.dark .border-\[\#E7EAEF\],
+.dark .border-\[\#E1E5EB\],
+.dark .divide-\[\#E7EAEF\] > :not(:last-child) { border-color: var(--dm-line); }
+.dark .border-\[\#D5DAE1\],
+.dark .border-\[\#C9CFD8\],
+.dark .border-\[\#B9C0CB\] { border-color: var(--dm-line-2); }
+.dark .border-\[\#15161A\] { border-color: var(--dm-text); }
+.dark .border-white { border-color: var(--dm-card); }
+.dark .ring-black\/5 { --tw-ring-color: rgb(255 255 255 / 0.06); }
+
+/* ---------- Auf Gelb bleibt Text dunkel (Kontrast) ---------- */
+.dark .bg-\[\#FFC81E\],
+.dark .bg-\[\#FFC81E\] .text-\[\#15161A\],
+.dark .bg-\[\#FFC81E\].text-\[\#15161A\] { color: #15161a; }
+
+/* ---------- SVG-Grafiken mit festen Farben ---------- */
+.dark svg [fill="#15161A"] { fill: var(--dm-text); }
+.dark svg [stroke="#15161A"] { stroke: var(--dm-text); }
+.dark svg [stroke="#E1E5EB"] { stroke: var(--dm-line-2); }
+.dark svg [fill="#EFEBFF"] { fill: #241d45; }
+.dark svg [fill="#D7F0EC"] { fill: #0f3a35; }
+.dark svg [stroke="#FFF1C2"] { stroke: #3a3112; }
+.dark svg [stroke="#DCE6F7"],
+.dark svg [fill="#DCE6F7"] { stroke: #23324a; }
+
+/* Placeholder in Eingabefeldern */
+.dark input::placeholder,
+.dark textarea::placeholder { color: var(--dm-faint); }

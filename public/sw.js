@@ -1,6 +1,6 @@
 // minga. Service Worker – macht die App installierbar und lädt die App-Hülle auch bei schlechtem Netz.
 // Supabase- und API-Anfragen gehen immer direkt ans Netz (keine veralteten Daten).
-const CACHE = "minga-v1";
+const CACHE = "minga-v2"; // Version hochzählen, wenn sich Icons/Hülle ändern
 const PRECACHE = ["/", "/logo.png", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (event) => {

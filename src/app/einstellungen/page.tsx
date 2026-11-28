@@ -7,6 +7,7 @@ import { useDistrict } from "@/components/district-provider";
 import { IconChevronRight } from "@/components/icons";
 import { BackButton, ErrorBox, Field, InfoBox, YellowButton, authError } from "@/components/screen-header";
 import { Switch } from "@/components/switch";
+import { getThemeMode, setThemeMode, type ThemeMode } from "@/lib/theme-mode";
 import { districtShort } from "@/lib/districts";
 import { getSupabase } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/types";
@@ -104,7 +105,7 @@ export default function EinstellungenPage() {
       <Group title="Privatsphäre & App">
         <ToggleRow label="Momente anonym teilen" hint="Standard beim Posten" checked={profile.share_anon} onChange={toggle("share_anon")} />
         <ToggleRow label="Standort nutzen" hint="Für Inhalte aus deinem Viertel" checked={profile.use_location} onChange={toggle("use_location")} />
-        <ToggleRow label="Dunkler Modus" hint="Bald verfügbar" checked={false} disabled last />
+        <ThemeRow />
       </Group>
 
       <section className="flex flex-col rounded-[20px] bg-white px-4">
@@ -254,6 +255,44 @@ function EditSheet({ kind, profile, email, onClose }: { kind: Exclude<Sheet, nul
           Abbrechen
         </button>
       </form>
+    </div>
+  );
+}
+
+/** Darstellung: System / Hell / Dunkel (pro Gerät gespeichert) */
+function ThemeRow() {
+  const [mode, setMode] = useState<ThemeMode>("system");
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMode(getThemeMode());
+  }, []);
+  const options: { key: ThemeMode; label: string }[] = [
+    { key: "system", label: "System" },
+    { key: "light", label: "Hell" },
+    { key: "dark", label: "Dunkel" },
+  ];
+  return (
+    <div className="flex min-h-[60px] items-center justify-between gap-3 py-2">
+      <span className="flex flex-col gap-0.5">
+        <span className="text-[15px] font-medium">Dunkler Modus</span>
+        <span className="text-[13px] text-[#555B66]">„System“ folgt deinem Handy</span>
+      </span>
+      <div role="radiogroup" aria-label="Darstellung" className="flex shrink-0 rounded-full bg-[#E7EAEF] p-1 text-xs font-semibold">
+        {options.map((o) => (
+          <button
+            key={o.key}
+            role="radio"
+            aria-checked={mode === o.key}
+            onClick={() => {
+              setMode(o.key);
+              setThemeMode(o.key);
+            }}
+            className={`rounded-full px-2.5 py-1.5 ${mode === o.key ? "bg-[#FFC81E] text-[#15161A]" : "text-[#555B66]"}`}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

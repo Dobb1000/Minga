@@ -5,6 +5,8 @@ import { AuthProvider } from "@/components/auth-provider";
 import { DistrictProvider } from "@/components/district-provider";
 import { InstallGate } from "@/components/install-gate";
 import { Shell } from "@/components/shell";
+import { ThemeWatcher } from "@/components/theme-watcher";
+import { THEME_SCRIPT } from "@/lib/theme-mode";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"] });
@@ -26,7 +28,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F3F5F8",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F3F5F8" },
+    { media: "(prefers-color-scheme: dark)", color: "#0F1115" },
+  ],
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -34,8 +39,13 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="de" className={`${inter.variable} ${bricolage.variable} antialiased`}>
+    <html lang="de" className={`${inter.variable} ${bricolage.variable} antialiased`} suppressHydrationWarning>
+      <head>
+        {/* Darkmode vor dem ersten Rendern setzen (kein Aufblitzen) */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
+        <ThemeWatcher />
         <InstallGate>
           <AuthProvider>
             <DistrictProvider>

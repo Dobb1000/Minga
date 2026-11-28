@@ -181,7 +181,7 @@ function Step({ n, children }: { n: number; children: ReactNode }) {
       <span className="font-display flex size-9 shrink-0 items-center justify-center rounded-full bg-[#FFC81E] text-lg font-extrabold">
         {n}
       </span>
-      <span className="flex flex-wrap items-center gap-1">{children}</span>
+      <span className="[&_svg]:mx-0.5 [&_svg]:inline [&_svg]:align-[-4px]">{children}</span>
     </div>
   );
 }
