@@ -109,18 +109,16 @@ export function munichPhoto(news: Pick<News, "id" | "category" | "title">): Muni
 }
 
 /** Liefert nur für Fakten mit klar passendem Motiv ein Foto. */
+// Nur ausdrücklich geprüfte Zuordnungen eintragen. Bei Unsicherheit: kein Bild,
+// statt eines beliebigen oder thematisch nur entfernten Fotomotivs.
 const STADTWUNDER_PHOTOS: Record<string, MunichPhoto[]> = {
   "christkindlmarkt-2026": [BY_CATEGORY.Politik[0]],
-  "kripperlmarkt-2026": [BY_CATEGORY.Politik[1]],
   "himmelswerkstatt-2026": [ph("20211222 Neues Rathaus München.jpg", "Flocci Nivis", "CC BY 4.0")],
   "krampuslauf-2026": [ph("Marienplatz Christkindlmarkt, 2013.jpg", "Ashwin Chandrasekaran", "CC BY 2.0")],
   "adventsmusik-2026": [BY_CATEGORY.Politik[1]],
   "tollwood-winter-2026": [ph("Eingang zum Wintertollwood Festival vom Ausgang der U-Bahn-Station Theresienwiese 2022-12-10.jpg", "Strubbl", "CC BY-SA 4.0")],
   "tollwood-silvester-2026": [ph("Eingang zum Wintertollwood Festival vom Ausgang der U-Bahn-Station Theresienwiese 2022-12-10.jpg", "Strubbl", "CC BY-SA 4.0")],
   glockenspiel: [BY_CATEGORY.Politik[1]],
-  schaefflertanz: [BY_CATEGORY.Politik[1]],
-  wiesn: [ph("Eingang zum Wintertollwood Festival vom Ausgang der U-Bahn-Station Theresienwiese 2022-12-10.jpg", "Strubbl", "CC BY-SA 4.0")],
-  "wiesn-hochzeit": [ph("Eingang zum Wintertollwood Festival vom Ausgang der U-Bahn-Station Theresienwiese 2022-12-10.jpg", "Strubbl", "CC BY-SA 4.0")],
   "englischer-garten-groesse": [NATUR[0], NATUR[1]],
   erholungsflaechen: [NATUR[0], NATUR[1]],
   "englischer-garten-spaziergang": [NATUR[1], NATUR[0]],
