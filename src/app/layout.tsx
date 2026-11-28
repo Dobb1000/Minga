@@ -11,6 +11,7 @@ const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: [
 export const metadata: Metadata = {
   title: "minga. – dein München von seiner schönsten Seite",
   description: "Kurz, lokal, positiv: gute Nachrichten, Stadtwunder und Momente aus deinem Viertel.",
+  icons: { icon: "/logo.png", apple: "/logo.png" },
   appleWebApp: { capable: true, title: "minga.", statusBarStyle: "default" },
 };
 

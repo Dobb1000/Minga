@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { IconChevronLeft } from "./icons";
@@ -45,12 +46,14 @@ export function InfoBox({ children }: { children: ReactNode }) {
 
 export function AppIcon() {
   return (
-    <span
-      aria-hidden="true"
-      className="font-display flex size-[84px] items-center justify-center rounded-[26px] bg-[#FFC81E] text-[40px] font-extrabold text-[#15161A]"
-    >
-      m.
-    </span>
+    <Image
+      src="/logo.png"
+      alt="minga."
+      width={522}
+      height={168}
+      priority
+      className="h-[52px] w-auto"
+    />
   );
 }
 

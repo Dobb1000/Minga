@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -37,8 +38,8 @@ export function Shell({ children }: { children: ReactNode }) {
       ) : (
         <>
           <header className="flex items-center justify-between gap-2 px-5 pt-5 pb-3">
-            <Link href="/" className="font-display text-[30px] leading-none font-extrabold tracking-[-0.5px]">
-              minga<span className="text-[#E0A800]">.</span>
+            <Link href="/" aria-label="minga. – Startseite" className="-my-1 shrink-0">
+              <Image src="/logo.png" alt="minga." width={522} height={168} loading="eager" className="h-10 w-auto" />
             </Link>
             <div className="flex items-center gap-2">
               <button

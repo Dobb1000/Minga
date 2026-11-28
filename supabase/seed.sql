@@ -25,9 +25,8 @@ insert into public.news (category, title, summary, body, source, source_url, pub
 
 insert into public.challenges (day, text) values
   (public.today_munich() - 1, 'Bedank dich bei jemandem, der für die Stadt arbeitet.'),
-  (public.today_munich(),     'Sag einem Busfahrer „Servus“.'),
-  (public.today_munich() + 1, 'Setz dich 5 Minuten auf eine Parkbank und schau einfach.'),
-  (public.today_munich() + 2, 'Kauf deine Breze heute beim Bäcker ums Eck.');
+  (public.today_munich(),     'Sag einem Busfahrer „Servus“.');
+-- Ab morgen kommen die Challenges automatisch aus public.challenge_pool
 
 insert into public.events (district_id, title, location, starts_at) values
   (4, 'Adventsmarkt im Viertel',        'Elisabethplatz',   date_trunc('day', now()) + interval '15 hours'),

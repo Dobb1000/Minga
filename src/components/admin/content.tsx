@@ -115,88 +115,155 @@ function NewsAdmin({ notify }: { notify: Notify }) {
 }
 
 /* ---------------- Challenges ---------------- */
-type Challenge = { day: string; text: string };
+type PoolItem = { id: number; text: string; active: boolean };
+type PlanDay = { day: string; text: string | null; planned: boolean };
 
 function ChallengesAdmin({ notify }: { notify: Notify }) {
-  const [items, setItems] = useState<Challenge[]>([]);
-  const [day, setDay] = useState(todayMunich(1));
+  const [pool, setPool] = useState<PoolItem[]>([]);
+  const [plan, setPlan] = useState<PlanDay[]>([]);
   const [text, setText] = useState("");
-  const [edit, setEdit] = useState<Record<string, string>>({});
+  const [edit, setEdit] = useState<Record<number, string>>({});
+  const [day, setDay] = useState(todayMunich(1));
+  const [dayText, setDayText] = useState("");
 
   const load = useCallback(async () => {
-    const { data } = await getSupabase().from("challenges").select("*").order("day", { ascending: false });
-    setItems((data as Challenge[]) ?? []);
-  }, []);
+    const sb = getSupabase();
+    const [p, pl] = await Promise.all([
+      sb.from("challenge_pool").select("id, text, active").order("id"),
+      sb.rpc("admin_challenge_plan", { p_days: 14 }),
+    ]);
+    if (p.error) notify(p.error.message, true);
+    setPool((p.data as PoolItem[]) ?? []);
+    setPlan((pl.data as PlanDay[]) ?? []);
+  }, [notify]);
   useEffect(() => {
     load();
   }, [load]);
 
-  async function save(d: string, t: string) {
-    const { error } = await getSupabase().from("challenges").upsert({ day: d, text: t });
-    if (error) return notify(error.message, true);
-    notify("Challenge gespeichert");
-    setEdit((e) => {
-      const n = { ...e };
-      delete n[d];
-      return n;
-    });
+  async function run(promise: PromiseLike<{ error: { message: string } | null }>, ok: string) {
+    const { error } = await promise;
+    if (error) {
+      notify(error.message, true);
+      return false;
+    }
+    notify(ok);
     load();
+    return true;
   }
 
-  async function remove(d: string) {
-    const { error } = await getSupabase().from("challenges").delete().eq("day", d);
-    if (error) return notify(error.message, true);
-    notify("Challenge gelöscht");
-    load();
-  }
+  const sb = getSupabase();
+  const add = async (e: FormEvent) => {
+    e.preventDefault();
+    if (await run(sb.from("challenge_pool").insert({ text: text.trim() }), "Challenge hinzugefügt")) setText("");
+  };
+  const saveText = async (id: number) => {
+    if (await run(sb.from("challenge_pool").update({ text: edit[id].trim() }).eq("id", id), "Challenge gespeichert")) {
+      setEdit((e) => {
+        const next = { ...e };
+        delete next[id];
+        return next;
+      });
+    }
+  };
+  const setActive = (id: number, active: boolean) =>
+    run(sb.from("challenge_pool").update({ active }).eq("id", id), active ? "Challenge ist wieder dabei" : "Challenge pausiert");
+  const removePool = async (id: number) => void (await run(sb.from("challenge_pool").delete().eq("id", id), "Challenge gelöscht"));
+
+  const planDay = async (e: FormEvent) => {
+    e.preventDefault();
+    if (await run(sb.from("challenges").upsert({ day, text: dayText.trim() }), "Tag festgelegt")) setDayText("");
+  };
+  const unplan = async (d: string) => void (await run(sb.from("challenges").delete().eq("day", d), "Festlegung entfernt – der Pool übernimmt"));
 
   const today = todayMunich();
+  const activeCount = pool.filter((p) => p.active).length;
+  const fmtDay = (d: string) =>
+    new Date(`${d}T12:00:00`).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" });
 
   return (
     <div className="grid gap-4 lg:grid-cols-[380px_1fr]">
-      <Panel title="Challenge planen">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            save(day, text.trim()).then(() => setText(""));
-          }}
-          className="flex flex-col gap-2.5"
-        >
-          <input type="date" className={input} value={day} onChange={(e) => setDay(e.target.value)} required />
-          <input className={input} placeholder="z. B. Sag einem Busfahrer „Servus“." value={text} onChange={(e) => setText(e.target.value)} required />
-          <Btn variant="yellow" type="submit">
-            Speichern
-          </Btn>
-          <p className="text-xs text-[#555B66]">Gibt es für ein Datum schon eine Challenge, wird sie ersetzt.</p>
-        </form>
-      </Panel>
-      <Panel title={`Challenges (${items.length})`}>
-        <div className="flex flex-col divide-y divide-[#E7EAEF]">
-          {items.map((c) => (
-            <div key={c.day} className="flex items-center gap-3 py-2.5">
-              <span className="w-28 shrink-0 text-sm font-semibold">
-                {new Date(c.day).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" })}
-                {c.day === today && (
-                  <span className="ml-1.5">
-                    <Badge color="#12513A" bg="#DFF2E8">heute</Badge>
-                  </span>
-                )}
-              </span>
-              <input
-                className={`${input} flex-1`}
-                value={edit[c.day] ?? c.text}
-                onChange={(e) => setEdit({ ...edit, [c.day]: e.target.value })}
-              />
-              {edit[c.day] !== undefined && edit[c.day] !== c.text && (
-                <Btn variant="dark" onClick={() => save(c.day, edit[c.day].trim())}>
-                  Speichern
-                </Btn>
-              )}
-              <ConfirmBtn label="Löschen" onConfirm={() => remove(c.day)} />
-            </div>
-          ))}
-        </div>
-      </Panel>
+      <div className="flex flex-col gap-4">
+        <Panel title="Neue Challenge">
+          <form onSubmit={add} className="flex flex-col gap-2.5">
+            <textarea
+              className={`${input} py-2`}
+              rows={2}
+              maxLength={200}
+              placeholder="z. B. Mach jemandem ein ehrliches Kompliment."
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              required
+            />
+            <Btn variant="yellow" type="submit">
+              Zum Pool hinzufügen
+            </Btn>
+            <p className="text-xs text-[#555B66]">
+              Jeden Tag kommt automatisch die nächste aktive Challenge aus dem Pool dran, der Reihe nach.
+            </p>
+          </form>
+        </Panel>
+        <Panel title="Tag festlegen">
+          <form onSubmit={planDay} className="flex flex-col gap-2.5">
+            <input type="date" className={input} value={day} min={today} onChange={(e) => setDay(e.target.value)} required />
+            <input
+              className={input}
+              maxLength={200}
+              placeholder="Challenge für genau diesen Tag"
+              value={dayText}
+              onChange={(e) => setDayText(e.target.value)}
+              required
+            />
+            <Btn variant="dark" type="submit">
+              Festlegen
+            </Btn>
+            <p className="text-xs text-[#555B66]">Für besondere Tage. Überschreibt die Challenge aus dem Pool.</p>
+          </form>
+        </Panel>
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <Panel title="Die nächsten 14 Tage">
+          <div className="flex flex-col divide-y divide-[#E7EAEF]">
+            {plan.map((p) => (
+              <div key={p.day} className="flex items-center gap-3 py-2">
+                <span className="w-24 shrink-0 text-sm font-semibold">{fmtDay(p.day)}</span>
+                <span className="min-w-0 flex-1 text-sm">{p.text ?? <em className="text-[#B42318]">Pool ist leer</em>}</span>
+                {p.day === today && <Badge color="#12513A" bg="#DFF2E8">heute</Badge>}
+                {p.planned && p.day !== today && <Badge color="#3B2A8F" bg="#EFEBFF">festgelegt</Badge>}
+                {p.planned && p.day > today && <ConfirmBtn label="Entfernen" onConfirm={() => unplan(p.day)} />}
+              </div>
+            ))}
+          </div>
+        </Panel>
+
+        <Panel title={`Challenge-Pool (${activeCount} aktiv${pool.length > activeCount ? `, ${pool.length - activeCount} pausiert` : ""})`}>
+          <div className="flex flex-col divide-y divide-[#E7EAEF]">
+            {pool.map((c, i) => {
+              const changed = edit[c.id] !== undefined && edit[c.id].trim() !== c.text;
+              return (
+                <div key={c.id} className={`flex flex-wrap items-center gap-2 py-2.5 ${c.active ? "" : "opacity-60"}`}>
+                  <span className="w-6 shrink-0 text-right text-sm font-semibold text-[#555B66]">{i + 1}.</span>
+                  <input
+                    className={`${input} min-w-[200px] flex-1`}
+                    maxLength={200}
+                    aria-label={`Challenge ${i + 1}`}
+                    value={edit[c.id] ?? c.text}
+                    onChange={(e) => setEdit({ ...edit, [c.id]: e.target.value })}
+                  />
+                  {changed && (
+                    <Btn variant="dark" onClick={() => saveText(c.id)} disabled={edit[c.id].trim().length < 3}>
+                      Speichern
+                    </Btn>
+                  )}
+                  <Btn onClick={() => setActive(c.id, !c.active)}>{c.active ? "Pausieren" : "Aktivieren"}</Btn>
+                  <ConfirmBtn label="Löschen" onConfirm={() => removePool(c.id)} />
+                </div>
+              );
+            })}
+            {pool.length === 0 && <p className="py-2 text-sm text-[#555B66]">Noch keine Challenges im Pool.</p>}
+          </div>
+        </Panel>
+      </div>
     </div>
   );
 }

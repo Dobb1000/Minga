@@ -260,7 +260,7 @@ function Challenge({ districtId }: { districtId: number | null }) {
     return () => clearTimeout(t);
   }, [celebrate]);
 
-  if (!challenge) return <div className="h-[200px] animate-pulse rounded-3xl bg-[#5B3FD1]/30" />;
+  if (!challenge) return <div className="h-[200px] animate-pulse rounded-3xl bg-[#16A9DD]/30" />;
 
   const top = Math.max(1, ...ranking.map((r) => r.n));
   // Gleichstand = gleicher Platz (1, 1, 3 …)
@@ -274,10 +274,10 @@ function Challenge({ districtId }: { districtId: number | null }) {
   const total = challenge.total;
 
   return (
-    <section className="flex flex-col gap-3.5 rounded-3xl bg-[#5B3FD1] py-[18px] pr-[18px] pl-5 text-white">
+    <section className="flex flex-col gap-3.5 rounded-3xl bg-[#DDF3FC] py-[18px] pr-[18px] pl-5 text-[#15161A]">
       <div className="flex items-center gap-3.5">
         <div className="flex flex-1 flex-col gap-1.5">
-          <span className="label-caps text-[#E9E4FF]">Tageschallenge</span>
+          <span className="label-caps text-[#176C8D]">Tageschallenge</span>
           <span className="font-display text-xl leading-tight font-semibold">{challenge.text}</span>
         </div>
         <div className="relative shrink-0">
@@ -312,7 +312,7 @@ function Challenge({ districtId }: { districtId: number | null }) {
         <span key={total} className="minga-bump font-display text-[28px] leading-none font-extrabold">
           {fmt(total)}
         </span>
-        <span className="text-sm font-semibold text-[#E9E4FF]">
+        <span className="text-sm font-semibold text-[#3F6474]">
           {total === 0
             ? "Noch niemand – sei heute die erste Person!"
             : total === 1
@@ -322,13 +322,13 @@ function Challenge({ districtId }: { districtId: number | null }) {
       </p>
 
       {done && (
-        <div className="minga-reveal flex flex-col gap-2.5 rounded-2xl bg-white/10 px-3.5 py-3" aria-live="polite">
+        <div className="minga-reveal flex flex-col gap-2.5 rounded-2xl bg-[#C8EAF6] px-3.5 py-3" aria-live="polite">
           {celebrate > 0 && <span className="text-sm font-bold text-[#C9F2DA]">Geschafft! Du bist dabei.</span>}
           {leaders.length > 0 ? (
             <>
-              <span className="text-[13px] text-[#E9E4FF]">
+              <span className="text-[13px] text-[#3F6474]">
                 {leaders.length > 1 ? "Gleichauf vorne liegen" : "Vorne liegt"}{" "}
-                <strong className="text-white">{leaderText}</strong>
+                <strong className="text-[#15161A]">{leaderText}</strong>
               </span>
               <ol className="flex flex-col gap-2">
                 {placed.map((r, i) => (
@@ -341,12 +341,12 @@ function Challenge({ districtId }: { districtId: number | null }) {
                       {r.place}
                     </span>
                     <span className="w-[84px] shrink-0 truncate font-semibold">{districtShort(r.district_id)}</span>
-                    <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/20">
+                    <span className="h-2 flex-1 overflow-hidden rounded-full bg-[#176C8D]/20">
                       <span
                         className="minga-bar block h-full origin-left rounded-full"
                         style={{
                           width: `${(r.n / top) * 100}%`,
-                          background: r.place === 1 ? "#FFC81E" : "rgba(255,255,255,0.7)",
+                          background: r.place === 1 ? "#FFC81E" : "rgba(23,108,141,0.7)",
                           animationDelay: `${150 + i * 120}ms`,
                         }}
                       />
@@ -357,10 +357,10 @@ function Challenge({ districtId }: { districtId: number | null }) {
               </ol>
             </>
           ) : (
-            <span className="text-[13px] text-[#E9E4FF]">Noch kein Viertel im Ranking.</span>
+            <span className="text-[13px] text-[#3F6474]">Noch kein Viertel im Ranking.</span>
           )}
           {!districtId && (
-            <span className="text-[12px] text-[#E9E4FF]">Wähl dein Viertel, damit deine Teilnahme dort zählt.</span>
+            <span className="text-[12px] text-[#3F6474]">Wähl dein Viertel, damit deine Teilnahme dort zählt.</span>
           )}
         </div>
       )}
