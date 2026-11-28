@@ -109,24 +109,50 @@ export function munichPhoto(news: Pick<News, "id" | "category" | "title">): Muni
 }
 
 /** Liefert nur für Fakten mit klar passendem Motiv ein Foto. */
+const STADTWUNDER_PHOTOS: Record<string, MunichPhoto[]> = {
+  "christkindlmarkt-2026": [BY_CATEGORY.Politik[0]],
+  "kripperlmarkt-2026": [BY_CATEGORY.Politik[1]],
+  "himmelswerkstatt-2026": [ph("20211222 Neues Rathaus München.jpg", "Flocci Nivis", "CC BY 4.0")],
+  "krampuslauf-2026": [ph("Marienplatz Christkindlmarkt, 2013.jpg", "Ashwin Chandrasekaran", "CC BY 2.0")],
+  "adventsmusik-2026": [BY_CATEGORY.Politik[1]],
+  "tollwood-winter-2026": [ph("Eingang zum Wintertollwood Festival vom Ausgang der U-Bahn-Station Theresienwiese 2022-12-10.jpg", "Strubbl", "CC BY-SA 4.0")],
+  "tollwood-silvester-2026": [ph("Eingang zum Wintertollwood Festival vom Ausgang der U-Bahn-Station Theresienwiese 2022-12-10.jpg", "Strubbl", "CC BY-SA 4.0")],
+  glockenspiel: [BY_CATEGORY.Politik[1]],
+  schaefflertanz: [BY_CATEGORY.Politik[1]],
+  wiesn: [ph("Eingang zum Wintertollwood Festival vom Ausgang der U-Bahn-Station Theresienwiese 2022-12-10.jpg", "Strubbl", "CC BY-SA 4.0")],
+  "wiesn-hochzeit": [ph("Eingang zum Wintertollwood Festival vom Ausgang der U-Bahn-Station Theresienwiese 2022-12-10.jpg", "Strubbl", "CC BY-SA 4.0")],
+  "englischer-garten-groesse": [NATUR[0], NATUR[1]],
+  erholungsflaechen: [NATUR[0], NATUR[1]],
+  "englischer-garten-spaziergang": [NATUR[1], NATUR[0]],
+  raddauerzaehlstellen: [ph("Straßenbahn München Linie 18 Effnerplatz.jpg", "Frank Nowotny", "CC BY-SA 4.0")],
+  "rathaus-altstadt": [BY_CATEGORY.Politik[0]],
+  "englischer-garten-viertel": [NATUR[1], NATUR[0]],
+  petuelpark: [NATUR[0], NATUR[1]],
+  olympiapark: [BY_CATEGORY.Sport[0]],
+  "data-radverkehr": [ph("Straßenbahn München Linie 18 Effnerplatz.jpg", "Frank Nowotny", "CC BY-SA 4.0")],
+  "data-isar": [NATUR[0]],
+  "data-spielplaetze": [NATUR[1], NATUR[0]],
+};
+
+const stadtwunderAssigned = new Map<string, MunichPhoto | null>();
+
+export function assignStadtwunderPhotos(list: Pick<Stadtwunder, "id">[]) {
+  stadtwunderAssigned.clear();
+  const used = new Set<MunichPhoto>();
+
+  for (const fact of list) {
+    const candidates = STADTWUNDER_PHOTOS[fact.id] ?? [];
+    const photo = candidates.find((candidate) => !used.has(candidate)) ?? null;
+    if (photo) used.add(photo);
+    stadtwunderAssigned.set(fact.id, photo);
+  }
+}
+
+/** Liefert nur für passende Stadtwunder ein Foto und berücksichtigt eine vorab zugewiesene Liste. */
 export function stadtwunderPhoto(fact: Pick<Stadtwunder, "id">): MunichPhoto | null {
-  if (
-    ["englischer-garten-groesse", "erholungsflaechen", "englischer-garten-spaziergang", "englischer-garten-viertel", "petuelpark"].includes(
-      fact.id,
-    )
-  ) {
-    return NATUR[hash(fact.id) % NATUR.length];
-  }
-  if (fact.id === "christkindlmarkt-2026" || fact.id === "rathaus-altstadt") {
-    return BY_CATEGORY.Politik[0];
-  }
-  if (fact.id === "glockenspiel") {
-    return BY_CATEGORY.Politik[1];
-  }
-  if (fact.id === "olympiapark") {
-    return BY_CATEGORY.Sport[0];
-  }
-  return null;
+  if (stadtwunderAssigned.has(fact.id)) return stadtwunderAssigned.get(fact.id) ?? null;
+  const candidates = STADTWUNDER_PHOTOS[fact.id] ?? [];
+  return candidates[hash(fact.id) % Math.max(candidates.length, 1)] ?? null;
 }
 
 const commonsName = (p: MunichPhoto) => encodeURIComponent(p.file.replaceAll(" ", "_"));

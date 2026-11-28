@@ -5,7 +5,7 @@ import { markDone } from "@/components/daily-progress";
 import { useDistrict } from "@/components/district-provider";
 import { IconExternal } from "@/components/icons";
 import { districtShort } from "@/lib/districts";
-import { photoPage, photoUrl, stadtwunderPhoto, type MunichPhoto } from "@/lib/munich-photos";
+import { assignStadtwunderPhotos, photoPage, photoUrl, stadtwunderPhoto, type MunichPhoto } from "@/lib/munich-photos";
 import { KIND_LABEL, stadtwunderForDay, type Stadtwunder, type StadtwunderKind } from "@/lib/stadtwunder";
 import type { WunderData } from "@/lib/types";
 import { fmt, todayMunich } from "@/lib/utils";
@@ -168,7 +168,11 @@ export function StadtwunderCard({ babyNames, rad, isar, freizeit, playgroundCoun
     return facts;
   }, [babyNames, rad, isar, playgroundCount, districtId, freizeit]);
   const list = useMemo(() => stadtwunderForDay(today, districtId, extras), [today, districtId, extras]);
-  const dailyFacts = useMemo(() => list.slice(0, 5), [list]);
+  const dailyFacts = useMemo(() => {
+    const facts = list.slice(0, 5);
+    assignStadtwunderPhotos(facts);
+    return facts;
+  }, [list]);
 
   // Tagesfortschritt: Stadtwunder des Tages entdeckt
   useEffect(() => markDone("fact"), []);
