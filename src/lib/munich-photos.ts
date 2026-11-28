@@ -35,8 +35,75 @@ function hash(str: string) {
   return h >>> 0;
 }
 
-/** Immer dasselbe Foto für dieselbe Nachricht */
-export function munichPhoto(news: Pick<News, "id" | "category" | "title">): MunichPhoto {
+const ph = (file: string, author: string, license: string): MunichPhoto => ({ file, author, license });
+
+/**
+ * Feste Motive für Nachrichten, deren Titel klar dazu passt (Reihenfolge = Vorrang).
+ * Alle frei lizenziert auf Wikimedia Commons, Fotograf und Lizenz stehen dabei.
+ */
+const BY_TOPIC: [RegExp, MunichPhoto][] = [
+  [/christbaum/i, ph("20211222 Neues Rathaus München.jpg", "Flocci Nivis", "CC BY 4.0")],
+  [/christkindl|weihnachtsmarkt/i, ph("Marienplatz Christkindlmarkt, 2013.jpg", "Ashwin Chandrasekaran", "CC BY 2.0")],
+  [/tollwood/i, ph("Eingang zum Wintertollwood Festival vom Ausgang der U-Bahn-Station Theresienwiese 2022-12-10.jpg", "Strubbl", "CC BY-SA 4.0")],
+  [/lebenswert|lebensqualität/i, ph("Munich skyline.jpg", "Stefan Kühn", "CC BY-SA 3.0")],
+  [/derby|amateure|1860|grünwalder/i, ph("Städtisches Stadion an der Grünwalder Straße.JPG", "M(e)ister Eiskalt", "CC BY-SA 3.0")],
+  [/\bMRT\b/, ph("MRI-Philips.JPG", "Jan Ainali", "CC BY 3.0")],
+  [/organ/i, ph("Organoid (NIH BioArt 399 - 633173).png", "NIAID / Ryan Kissinger", "Public Domain")],
+  [/mistel/i, ph("Mistletoe with berries.jpg", "Schnobby", "CC BY-SA 3.0")],
+  [/tram|straßenbahn/i, ph("Straßenbahn München Linie 18 Effnerplatz.jpg", "Frank Nowotny", "CC BY-SA 4.0")],
+  [/feuerwehr/i, ph("Feuerwehr München Löschzug Hauptfeuerwehrhaus 215749.jpg", "H-stt", "CC BY-SA 4.0")],
+  [/plätzchen|kekse/i, ph("Christmas cookies & decoration.jpg", "Till Westermayer", "CC BY-SA 2.0")],
+  [/wildpferd|hellabrunn|tierpark|przewalski/i, ph("Przewalski-Urwildpferd Tierpark Hellabrunn-5.jpg", "Rufus46", "CC BY-SA 3.0")],
+  [/freibad|hunde|dantebad/i, ph("Dantebad München.JPG", "Monacoporter", "CC BY-SA 4.0")],
+  [/raumfahrt|campus/i, ph("Garching, Eberhard-von-Kuenheim-Bau, 2.jpeg", "Renardo la vulpo", "CC BY-SA 4.0")],
+  [/\bTUM\b/, ph("TU München GO-1.jpg", "Gras-Ober", "CC BY-SA 3.0")],
+  [/\bbusse?\b/i, ph("Ebusco Stadtbus der MVG (Münchner Verkehrsgesellschaft) am Münchner Ostbahnhof, Dezember 2021.jpg", "JerryLeeBY", "CC BY-SA 4.0")],
+  [/herz|klinik/i, ph("LMU-Klinikum Grosshadern in München.jpg", "Guido Radig", "CC BY 3.0")],
+  [/terra x|archäolog|geschichte/i, ph("Archäologische Staatssammlung München 8.jpg", "Edelmauswaldgeist", "CC0")],
+  [/quant/i, ph("MPQ 20151021 01.jpg", "Qdynamics", "CC0")],
+  [/humor|kabarett|polt/i, ph("LMU Lichthof 2025 quer.jpg", "Frupa", "CC BY-SA 4.0")],
+  [/\bLMU\b/, ph("Geschwister-Scholl-Platz LMU.jpg", "Wikiolo", "CC BY-SA 3.0")],
+  [/wohnung|wohnraum|leerstand/i, ph("München-Maxvorstadt Richard-Wagner-Straße 13 729.jpg", "GFreihalter", "CC BY-SA 3.0")],
+  [/rathaus|ehrenbürger|stadtrat|bürgermeister/i, BY_CATEGORY.Politik[1]],
+  [/marienplatz/i, BY_CATEGORY.Politik[0]],
+  [/olympia/i, BY_CATEGORY.Sport[0]],
+  [/museum|forsch|labor/i, BY_CATEGORY.Wissenschaft[0]],
+  [/theater|oper|konzert|bühne/i, BY_CATEGORY.Kultur[0]],
+  [NATUR_WORDS, NATUR[0]],
+];
+
+/** Welche Fotos für eine Nachricht passen, das beste zuerst */
+function candidates(news: Pick<News, "category" | "title">): MunichPhoto[] {
+  const list: MunichPhoto[] = [];
+  for (const [re, p] of BY_TOPIC) if (re.test(news.title)) list.push(p);
+  if (NATUR_WORDS.test(news.title)) list.push(...NATUR);
+  list.push(...(BY_CATEGORY[news.category] ?? []));
+  // Marienplatz und Glockenspiel passen als „München allgemein“ zu allem
+  list.push(...BY_CATEGORY.Politik);
+  return [...new Set(list)];
+}
+
+/**
+ * Jedes Foto nur einmal pro Nachrichtenliste: die neuesten Nachrichten bekommen
+ * zuerst ein passendes Foto, wer keins mehr abbekommt, kriegt eine farbige Grafik.
+ */
+const assigned = new Map<string, MunichPhoto | null>();
+export function assignPhotos(list: Pick<News, "id" | "category" | "title" | "image_url">[]) {
+  assigned.clear();
+  const used = new Set<MunichPhoto>();
+  // erst die Nachrichten mit klar passendem Motiv, damit die ihr Foto sicher bekommen
+  const withTopic = list.filter((n) => !n.image_url && BY_TOPIC.some(([re]) => re.test(n.title)));
+  const rest = list.filter((n) => !n.image_url && !withTopic.includes(n));
+  for (const n of [...withTopic, ...rest]) {
+    const p = candidates(n).find((c) => !used.has(c)) ?? null;
+    if (p) used.add(p);
+    assigned.set(n.id, p);
+  }
+}
+
+/** Foto für eine Nachricht (null = keins frei, dann Grafik) */
+export function munichPhoto(news: Pick<News, "id" | "category" | "title">): MunichPhoto | null {
+  if (assigned.has(news.id)) return assigned.get(news.id) ?? null;
   const list = NATUR_WORDS.test(news.title) ? NATUR : (BY_CATEGORY[news.category] ?? BY_CATEGORY.Politik);
   return list[hash(news.id) % list.length];
 }
