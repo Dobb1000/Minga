@@ -35,7 +35,7 @@ const STEPS: Step[] = [
   {
     target: ["moment", "moment-card"],
     title: "Moment des Tages",
-    text: "Das schönste Erlebnis von heute, geteilt von Leuten aus München. Bringt es dich zum Lächeln? Dann tipp aufs Herz.",
+    text: "Das schönste Erlebnis von heute, geteilt von Leuten aus München. Tipp drauf, und du siehst alle Momente auf der Pinnwand.",
   },
   {
     target: ["challenge"],

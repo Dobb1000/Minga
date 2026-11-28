@@ -39,6 +39,8 @@ export default function MomentPage() {
   const [error, setError] = useState<string | null>(null);
   // Eigene Momente (beliebig viele) – werden auf der Pinnwand markiert
   const [mine, setMine] = useState<string[]>([]);
+  // Das Formular öffnet sich als Popup über das „+“ neben der Überschrift
+  const [open, setOpen] = useState(false);
   // Pin-Animation: der gerade geteilte Moment fliegt an die Pinnwand, die anderen rutschen weiter
   const [freshId, setFreshId] = useState<string | null>(null);
   const noteEls = useRef(new Map<string, HTMLDivElement>());
@@ -186,6 +188,7 @@ export default function MomentPage() {
       setDraft("");
       removePhoto();
       setPhase("done");
+      setOpen(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Da ist was schiefgelaufen.");
       setPhase("idle");
@@ -196,130 +199,157 @@ export default function MomentPage() {
 
   return (
     <div className="flex flex-col gap-3.5">
-      <div className="px-1 pt-1">
-        <h1 className="font-display text-[28px] font-extrabold">Moment des Tages</h1>
-        <div className="mt-1 text-sm text-[#555B66]">Was war heute schön? Teil so viele Momente, wie du magst.</div>
+      <style>{PIN_KEYFRAMES}</style>
+      <div className="flex items-center justify-between gap-3 px-1 pt-1">
+        <div>
+          <h1 className="font-display text-[28px] font-extrabold">Moment des Tages</h1>
+          <div className="mt-1 text-sm text-[#555B66]">Was hat dich heute zum Lächeln gebracht?</div>
+        </div>
+        <button
+          onClick={() => setOpen(true)}
+          aria-label="Neuen Moment teilen"
+          className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#B4235A] text-white shadow-[0_6px_14px_rgba(180,35,90,0.35)]"
+        >
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </button>
       </div>
 
-      {phase === "done" && (
-        <div role="status" className="flex items-center gap-2.5 rounded-[22px] bg-white py-2 pr-3.5 pl-2 text-sm">
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#B4235A] text-white">
-            <IconCheck size={16} strokeWidth={3} />
-          </span>
-          <span className="flex min-w-0 flex-col">
-            <span className="font-semibold">Dein Moment hängt an der Pinnwand!</span>
-            {/* freundlicher Satz der KI bei Freigabe (von Oskar) */}
-            {reason && <span className="text-[13px] leading-snug text-[#555B66]">{reason}</span>}
-          </span>
+      {open && (
+        <div
+          className="absolute inset-0 z-40 flex items-center justify-center bg-[rgba(14,15,18,0.55)] p-4"
+          onClick={(e) => e.target === e.currentTarget && !busy && setOpen(false)}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="moment-sheet-title"
+            onKeyDown={(e) => e.key === "Escape" && !busy && setOpen(false)}
+            className="flex max-h-full w-full flex-col gap-3 overflow-y-auto rounded-[28px] bg-white p-5 shadow-2xl motion-safe:animate-[minga-sheet-in_240ms_ease-out]"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="moment-sheet-title" className="font-display text-xl font-bold">
+                Neuer Moment
+              </h2>
+              <button
+                onClick={() => setOpen(false)}
+                disabled={busy}
+                aria-label="Schließen"
+                className="flex size-11 items-center justify-center rounded-full bg-[#F3F5F8] disabled:opacity-40"
+              >
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
+              </button>
+            </div>
+            <label htmlFor="moment-text" className="text-[15px] font-bold">
+              Was war heute schön?
+            </label>
+            <textarea
+              id="moment-text"
+              autoFocus
+              value={draft}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                if (phase === "rejected") setPhase("idle");
+              }}
+              rows={3}
+              maxLength={280}
+              disabled={busy}
+              placeholder="z. B. Die Breze heute war noch warm …"
+              className="w-full resize-none rounded-xl border border-[#C9CFD8] bg-[#FAFBFC] p-3 text-base leading-snug"
+            />
+
+            {preview && (
+              <div className="relative overflow-hidden rounded-xl">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={preview} alt="Vorschau" className="max-h-56 w-full object-cover" />
+                <button
+                  onClick={removePhoto}
+                  className="absolute top-2 right-2 rounded-full bg-black/60 px-3 py-1 text-xs font-semibold text-white"
+                >
+                  Entfernen
+                </button>
+              </div>
+            )}
+
+            <input
+              ref={fileInput}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => pick(e.target.files?.[0])}
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <button
+                onClick={() => fileInput.current?.click()}
+                disabled={busy}
+                className="flex min-h-11 items-center gap-1.5 rounded-xl border border-[#C9CFD8] px-3 text-sm font-semibold"
+                style={{ background: file ? "#F7D9E4" : "#FFFFFF" }}
+              >
+                <IconCamera />
+                {file ? "Foto angehängt" : "Foto hinzufügen"}
+              </button>
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  checked={anon}
+                  onChange={() => setAnon(!anon)}
+                  className="size-5 accent-[#B4235A]"
+                />
+                Anonym teilen
+              </label>
+            </div>
+
+            {!anon && profile?.name && (
+              <div className="flex items-center gap-2.5 rounded-xl bg-[#F3F5F8] px-3 py-2.5 text-sm">
+                <AuthorAvatar name={profile.name} avatar={profile.avatar_path} size={32} />
+                <span>
+                  Wird geteilt als <strong>{profile.name}</strong>
+                </span>
+              </div>
+            )}
+            {!anon && !profile?.name && (
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={40}
+                placeholder="Dein Vorname"
+                className="min-h-11 rounded-xl border border-[#C9CFD8] bg-[#FAFBFC] px-3 text-base"
+              />
+            )}
+
+            {phase === "rejected" && (
+              <div role="status" className="rounded-xl bg-[#FDECEC] px-3 py-2.5 text-sm leading-snug text-[#8F1D1D]">
+                {reason ||
+                  "Die KI hat das nicht freigegeben. Hier geht's nur um schöne Momente – magst du's nochmal probieren?"}
+              </div>
+            )}
+            {error && (
+              <div role="alert" className="rounded-xl bg-[#FDECEC] px-3 py-2.5 text-sm text-[#8F1D1D]">
+                {error}
+              </div>
+            )}
+
+            <button
+              onClick={submit}
+              disabled={busy || draft.trim().length < 3}
+              className="min-h-12 rounded-[14px] bg-[#B4235A] text-base font-bold text-white disabled:opacity-50"
+            >
+              {phase === "sending" ? "Wird gesendet …" : phase === "checking" ? "KI prüft deinen Moment …" : "Moment teilen"}
+            </button>
+            <div className="flex items-center gap-1.5 text-[13px] text-[#555B66]">
+              <IconShield />
+              Jeder Moment wird vor dem Veröffentlichen von der KI geprüft.
+            </div>
+          </section>
         </div>
       )}
 
-        <section className="flex flex-col gap-3 rounded-[20px] bg-white p-4">
-          <label htmlFor="moment-text" className="text-[15px] font-bold">
-            Schreib was Eigenes
-          </label>
-          <textarea
-            id="moment-text"
-            value={draft}
-            onChange={(e) => {
-              setDraft(e.target.value);
-              if (phase === "rejected") setPhase("idle");
-            }}
-            rows={3}
-            maxLength={280}
-            disabled={busy}
-            placeholder="z. B. Die Breze heute war noch warm …"
-            className="w-full resize-none rounded-xl border border-[#C9CFD8] bg-[#FAFBFC] p-3 text-base leading-snug"
-          />
-
-          {preview && (
-            <div className="relative overflow-hidden rounded-xl">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={preview} alt="Vorschau" className="max-h-56 w-full object-cover" />
-              <button
-                onClick={removePhoto}
-                className="absolute top-2 right-2 rounded-full bg-black/60 px-3 py-1 text-xs font-semibold text-white"
-              >
-                Entfernen
-              </button>
-            </div>
-          )}
-
-          <input
-            ref={fileInput}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => pick(e.target.files?.[0])}
-          />
-
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <button
-              onClick={() => fileInput.current?.click()}
-              disabled={busy}
-              className="flex min-h-11 items-center gap-1.5 rounded-xl border border-[#C9CFD8] px-3 text-sm font-semibold"
-              style={{ background: file ? "#F7D9E4" : "#FFFFFF" }}
-            >
-              <IconCamera />
-              {file ? "Foto angehängt" : "Foto hinzufügen"}
-            </button>
-            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium">
-              <input
-                type="checkbox"
-                checked={anon}
-                onChange={() => setAnon(!anon)}
-                className="size-5 accent-[#B4235A]"
-              />
-              Anonym teilen
-            </label>
-          </div>
-
-          {!anon && profile?.name && (
-            <div className="flex items-center gap-2.5 rounded-xl bg-[#F3F5F8] px-3 py-2.5 text-sm">
-              <AuthorAvatar name={profile.name} avatar={profile.avatar_path} size={32} />
-              <span>
-                Wird geteilt als <strong>{profile.name}</strong>
-              </span>
-            </div>
-          )}
-          {!anon && !profile?.name && (
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={40}
-              placeholder="Dein Vorname"
-              className="min-h-11 rounded-xl border border-[#C9CFD8] bg-[#FAFBFC] px-3 text-base"
-            />
-          )}
-
-          {phase === "rejected" && (
-            <div role="status" className="rounded-xl bg-[#FDECEC] px-3 py-2.5 text-sm leading-snug text-[#8F1D1D]">
-              {reason ||
-                "Die KI hat das nicht freigegeben. Hier geht's nur um schöne Momente – magst du's nochmal probieren?"}
-            </div>
-          )}
-          {error && (
-            <div role="alert" className="rounded-xl bg-[#FDECEC] px-3 py-2.5 text-sm text-[#8F1D1D]">
-              {error}
-            </div>
-          )}
-
-          <button
-            onClick={submit}
-            disabled={busy || draft.trim().length < 3}
-            className="min-h-12 rounded-[14px] bg-[#B4235A] text-base font-bold text-white disabled:opacity-50"
-          >
-            {phase === "sending" ? "Wird gesendet …" : phase === "checking" ? "KI prüft deinen Moment …" : "Moment teilen"}
-          </button>
-          <div className="flex items-center gap-1.5 text-[13px] text-[#555B66]">
-            <IconShield />
-            Jeder Moment wird vor dem Veröffentlichen von der KI geprüft.
-          </div>
-        </section>
-
       {moments.length > 0 && (
         <section aria-labelledby="pinnwand-titel" className="flex flex-col gap-2">
-          <style>{PIN_KEYFRAMES}</style>
           <div className="flex items-center justify-between gap-2 px-1">
             <h2 id="pinnwand-titel" className="font-display text-lg font-bold">
               Pinnwand
@@ -361,6 +391,10 @@ const SHAPES = [
 const TILTS = [-1.2, 0.9, -0.6, 1.3, -0.9, 0.5];
 
 const PIN_KEYFRAMES = `
+@keyframes minga-sheet-in {
+  0% { opacity: 0; transform: translateY(16px) scale(0.94); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
 @keyframes minga-pin-drop {
   0% { opacity: 0; transform: translateY(-80px) scale(1.18) rotate(calc(var(--tilt) - 9deg)); }
   55% { opacity: 1; transform: translateY(8px) scale(0.97) rotate(calc(var(--tilt) + 2deg)); }

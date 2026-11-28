@@ -8,7 +8,7 @@ import { DailyFact } from "@/components/daily-cards";
 import { DailyProgress, setTaskDone } from "@/components/daily-progress";
 import { OnboardingTour } from "@/components/onboarding-tour";
 import { useDistrict } from "@/components/district-provider";
-import { IconCheck, IconChevronRight, IconHeart, IconImage, IconSun, IconUp } from "@/components/icons";
+import { IconCheck, IconChevronRight, IconSun, IconUp } from "@/components/icons";
 import { NewsImage } from "@/components/news-image";
 import { SunArcSmall } from "@/components/sun-arc";
 import { districtShort } from "@/lib/districts";
@@ -134,7 +134,6 @@ export default function StartPage() {
 /* ---------------- Moment des Tages ---------------- */
 function MomentOfTheDay() {
   const [m, setM] = useState<Moment | null>(null);
-  const [hearted, setHearted] = useState(false);
 
   useEffect(() => {
     getSupabase()
@@ -146,55 +145,46 @@ function MomentOfTheDay() {
       .limit(1)
       .maybeSingle()
       .then(({ data }) => {
-        const moment = data as Moment | null;
-        setM(moment);
-        if (moment) setHearted(localStorage.getItem(`minga.heart.${moment.id}`) === "1");
+        setM(data as Moment | null);
       });
   }, []);
 
-  const heart = async (e: React.MouseEvent) => {
-    e.preventDefault();
-    if (!m || hearted) return;
-    setHearted(true);
-    setM({ ...m, hearts: m.hearts + 1 });
-    localStorage.setItem(`minga.heart.${m.id}`, "1");
-    await getSupabase().rpc("heart_moment", { p_id: m.id });
-  };
+  // Ohne Foto: kein leeres Bild, sondern ein Kommentar-Zettel wie auf der Pinnwand
+  if (!m?.image_path) {
+    return (
+      <Link href="/moment" data-tour="moment-card" className="relative mt-2 flex flex-col gap-3 rounded-3xl bg-[#FBE3EC] px-[18px] pt-5 pb-[18px]">
+        <span
+          aria-hidden="true"
+          className="absolute -top-2 left-1/2 size-4 -translate-x-1/2 rounded-full bg-[#B4235A]"
+          style={{ boxShadow: "0 3px 4px rgba(21,22,26,0.3), inset -3px -3px 0 rgba(0,0,0,0.18)" }}
+        />
+        <span className="label-caps self-start rounded-full bg-white px-3 py-1.5 text-[#B4235A]">Moment des Tages</span>
+        <span className="font-display text-[21px] leading-snug font-semibold text-[#15161A]">
+          {m ? `„${m.text}“` : "Teil den ersten Moment des Tages!"}
+        </span>
+        {m && (
+          <span className="flex items-center gap-2 text-[13px] text-[#6E1838]">
+            <AuthorAvatar name={m.author_name} avatar={m.author_avatar} size={24} />
+            <span>
+              <strong className="text-[#15161A]">{m.author_name ?? "Anonym"}</strong> · {districtShort(m.district_id)}
+            </span>
+          </span>
+        )}
+      </Link>
+    );
+  }
 
   return (
     <Link href="/moment" data-tour="moment-card" className="relative block h-[250px] overflow-hidden rounded-3xl bg-[#6E1838] text-[#C9708F]">
-      {m?.image_path ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={imageUrl(m.image_path)} alt="" className="absolute inset-0 size-full object-cover" />
-      ) : (
-        <span className="absolute inset-0 flex items-center justify-center">
-          <IconImage size={64} strokeWidth={1.2} />
-        </span>
-      )}
-      <span className="label-caps absolute top-3.5 left-3.5 flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[#B4235A]">
-        <IconHeart /> Moment des Tages
-      </span>
-      {m && (
-        <button
-          onClick={heart}
-          aria-label={hearted ? "Herz gegeben" : "Herz geben"}
-          data-tour="moment"
-          className="absolute top-3.5 right-3.5 flex min-h-8 items-center gap-1 rounded-full bg-[rgba(14,15,18,0.55)] px-2.5 py-1.5 text-xs font-semibold text-white"
-        >
-          <IconHeart size={13} strokeWidth={2.4} className={hearted ? "fill-[#FF8FB3] text-[#FF8FB3]" : ""} />
-          {fmt(m.hearts)}
-        </button>
-      )}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={imageUrl(m.image_path)} alt="" className="absolute inset-0 size-full object-cover" />
+      <span className="label-caps absolute top-3.5 left-3.5 rounded-full bg-white px-3 py-1.5 text-[#B4235A]">Moment des Tages</span>
       <span className="absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-gradient-to-t from-[rgba(40,6,20,0.85)] to-transparent px-[18px] pt-[60px] pb-[18px]">
-        <span className="font-display line-clamp-2 text-[21px] leading-tight font-semibold text-white">
-          {m ? m.text : "Teil den ersten Moment des Tages!"}
+        <span className="font-display line-clamp-2 text-[21px] leading-tight font-semibold text-white">„{m.text}“</span>
+        <span className="flex items-center gap-2 text-[13px] text-[#F2D4DF]">
+          {m.author_name && <AuthorAvatar name={m.author_name} avatar={m.author_avatar} size={24} />}
+          {districtShort(m.district_id)} · {m.author_name ?? "anonym"}
         </span>
-        {m && (
-          <span className="flex items-center gap-2 text-[13px] text-[#F2D4DF]">
-            {m.author_name && <AuthorAvatar name={m.author_name} avatar={m.author_avatar} size={24} />}
-            {districtShort(m.district_id)} · {m.author_name ?? "anonym"}
-          </span>
-        )}
       </span>
     </Link>
   );
