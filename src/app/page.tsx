@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { useAuth } from "@/components/auth-provider";
 import { useDistrict } from "@/components/district-provider";
 import { IconCheck, IconChevronRight, IconHeart, IconImage, IconSun, IconUp } from "@/components/icons";
 import { NewsImage } from "@/components/news-image";
@@ -188,6 +189,7 @@ function MomentOfTheDay() {
 type Rank = { district_id: number; name: string; n: number };
 
 function Challenge({ districtId }: { districtId: number | null }) {
+  const { session } = useAuth();
   const [challenge, setChallenge] = useState<{ day: string; text: string; total: number } | null>(null);
   const [ranking, setRanking] = useState<Rank[]>([]);
   const [done, setDone] = useState(false);
@@ -206,8 +208,16 @@ function Challenge({ districtId }: { districtId: number | null }) {
         setChallenge(c);
         setDone(localStorage.getItem(`minga.challenge.${c.day}`) === "1");
         loadRanking(c.day);
+        // Eingeloggt: Status vom Konto (auch von anderen Geräten)
+        if (session) {
+          getSupabase()
+            .rpc("my_challenge_done", { p_day: c.day })
+            .then(({ data }) => {
+              if (data === true) setDone(true);
+            });
+        }
       });
-  }, [loadRanking]);
+  }, [loadRanking, session]);
 
   const toggle = async () => {
     if (!challenge) return;

@@ -14,7 +14,15 @@ Design & Konzept: [`Design/`](Design/) (Projektinfo, Designentscheidungen, klick
 | **Stadtwunder** | Sonnenbogen (live, Open-Meteo), Radverkehr (Open Data, Fallback Demo), Isar, Spielplätze, Freizeit |
 | **Moment** | Eigenen Moment (Text + Foto, anonym oder mit Name) teilen, KI-Prüfung, „KI-geprüft“-Badge |
 
-Kein Login: Beim ersten Öffnen wählt man sein Viertel (gespeichert im Browser).
+Login ist optional: Ohne Konto wählt man beim ersten Öffnen sein Viertel und kann alles nutzen.
+Mit Konto (Avatar oben rechts) gibt's Profil mit Statistik, Streak, Abzeichen, „Meine Momente“ und Einstellungen.
+
+| Screen | Route |
+|---|---|
+| Login (E-Mail/Passwort, Apple, Google, Passwort vergessen) | `/login` |
+| Registrieren (Profilbild, Viertel-Chips) | `/registrieren` |
+| Profil | `/profil` |
+| Einstellungen (gespeichert in `profiles`) | `/einstellungen` |
 
 **Stack:** Next.js 16 · Tailwind 4 · Supabase (Postgres + RLS, Storage, Edge Function) · Vercel
 
@@ -28,6 +36,12 @@ npx supabase link --project-ref <project-ref>
 npx supabase db push --remote --include-seed
 npm run dev
 ```
+
+## Auth einrichten (Supabase-Dashboard)
+
+- **Authentication → Sign In / Providers → Email:** „Confirm email“ aus (fürs MVP)
+- **Authentication → URL Configuration:** Site URL = Vercel-URL, Redirect URLs: `http://localhost:3000/**` und `https://<vercel-url>/**` (für „Passwort vergessen“ und Google/Apple)
+- **Google/Apple:** unter Sign In / Providers aktivieren (Client-ID/Secret nötig). Solange das fehlt, zeigt die App einen Hinweis.
 
 ## KI-Filter (optional)
 

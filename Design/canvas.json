@@ -69,6 +69,42 @@
       "w": 760,
       "x": 2350,
       "y": 0
+    },
+    "Screen-Login.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 40,
+      "title": "6 · Login",
+      "w": 390,
+      "x": 2350,
+      "y": 1220
+    },
+    "Screen-Registrieren.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 40,
+      "title": "7 · Registrieren",
+      "w": 390,
+      "x": 2820,
+      "y": 1220
+    },
+    "Screen-Profil.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 40,
+      "title": "8 · Profil",
+      "w": 390,
+      "x": 3290,
+      "y": 1220
+    },
+    "Screen-Einstellungen.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 40,
+      "title": "9 · Einstellungen",
+      "w": 390,
+      "x": 3760,
+      "y": 1220
     }
   },
   "createdOnFiles": {
@@ -82,7 +118,7 @@
   "notes": {
     "alle-screens": {
       "kind": "title1",
-      "maxW": 2270,
+      "maxW": 4150,
       "text": "Alle Screens",
       "w": 240,
       "x": 0,
@@ -97,7 +133,11 @@
     "Screen-Artikel.dc.html",
     "Screen-Stadtwunder.dc.html",
     "Screen-Moment.dc.html",
-    "Datenquellen.dc.html"
+    "Datenquellen.dc.html",
+    "Screen-Login.dc.html",
+    "Screen-Registrieren.dc.html",
+    "Screen-Profil.dc.html",
+    "Screen-Einstellungen.dc.html"
   ],
   "pages": [],
   "title": "minga. – App-Design"

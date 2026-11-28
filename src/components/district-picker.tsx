@@ -5,9 +5,9 @@ import { useDistrict } from "./district-provider";
 import { IconCheck, IconPin } from "./icons";
 
 /** Onboarding (ohne Viertel) bzw. Viertel-Wechsel (über den Button oben rechts) */
-export function DistrictPicker() {
+export function DistrictPicker({ allowOnboarding = true }: { allowOnboarding?: boolean }) {
   const { districtId, ready, setDistrict, pickerOpen, closePicker } = useDistrict();
-  const onboarding = ready && districtId === null;
+  const onboarding = allowOnboarding && ready && districtId === null;
   if (!onboarding && !pickerOpen) return null;
 
   return (

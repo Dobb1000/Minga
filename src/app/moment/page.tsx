@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useAuth } from "@/components/auth-provider";
 import { useDistrict } from "@/components/district-provider";
 import { IconCamera, IconCheck, IconShield } from "@/components/icons";
 import { districtShort } from "@/lib/districts";
@@ -13,6 +14,7 @@ const POSTED_KEY = "minga.moment.day";
 
 export default function MomentPage() {
   const { districtId } = useDistrict();
+  const { profile } = useAuth();
   const fileInput = useRef<HTMLInputElement>(null);
   const [moments, setMoments] = useState<Moment[]>([]);
   const [draft, setDraft] = useState("");
@@ -36,6 +38,14 @@ export default function MomentPage() {
       .limit(30)
       .then(({ data }) => setMoments((data as Moment[]) ?? []));
   }, []);
+
+  // Eingeloggt: Standard „anonym“ und Name kommen aus dem Profil/den Einstellungen
+  useEffect(() => {
+    if (!profile) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setAnon(profile.share_anon);
+    if (profile.name) setName(profile.name);
+  }, [profile]);
 
   function pick(f: File | undefined) {
     if (!f) return;

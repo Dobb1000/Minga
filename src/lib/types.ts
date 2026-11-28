@@ -45,3 +45,18 @@ export type WunderData = {
   isar: { temps: number[]; live: boolean };
   freizeit: { name: string; value: number; trend: number }[];
 };
+
+export type Profile = {
+  id: string;
+  name: string;
+  district_id: number | null;
+  avatar_path: string | null;
+  notify_morning: boolean;
+  notify_challenge: boolean;
+  notify_moments: boolean;
+  share_anon: boolean;
+  use_location: boolean;
+  created_at: string;
+};
+
+export type Stats = { moments: number; challenges: number; streak: number; joined: string | null };

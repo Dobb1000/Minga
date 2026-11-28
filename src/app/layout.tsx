@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
 import "./globals.css";
+import { AuthProvider } from "@/components/auth-provider";
 import { DistrictProvider } from "@/components/district-provider";
 import { Shell } from "@/components/shell";
 
@@ -24,9 +25,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="de" className={`${inter.variable} ${bricolage.variable} antialiased`}>
       <body>
-        <DistrictProvider>
-          <Shell>{children}</Shell>
-        </DistrictProvider>
+        <AuthProvider>
+          <DistrictProvider>
+            <Shell>{children}</Shell>
+          </DistrictProvider>
+        </AuthProvider>
       </body>
     </html>
   );

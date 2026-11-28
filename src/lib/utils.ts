@@ -43,3 +43,33 @@ export async function compressImage(file: File, maxSize = 1280, quality = 0.82):
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Bild konnte nicht verarbeitet werden"))), "image/jpeg", quality),
   );
 }
+
+export function avatarUrl(path: string | null | undefined) {
+  if (!path) return null;
+  return getSupabase().storage.from("avatars").getPublicUrl(path).data.publicUrl;
+}
+
+export function initials(name: string | null | undefined) {
+  const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "?";
+  return (parts[0][0] + (parts[1]?.[0] ?? "")).toUpperCase();
+}
+
+/** Avatar hochladen (quadratisch zugeschnitten, 400px) – gibt den Storage-Pfad zurück */
+export async function uploadAvatar(userId: string, file: File) {
+  const bitmap = await createImageBitmap(file);
+  const size = Math.min(bitmap.width, bitmap.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 400;
+  canvas
+    .getContext("2d")!
+    .drawImage(bitmap, (bitmap.width - size) / 2, (bitmap.height - size) / 2, size, size, 0, 0, 400, 400);
+  const blob: Blob = await new Promise((res, rej) =>
+    canvas.toBlob((b) => (b ? res(b) : rej(new Error("Bild konnte nicht verarbeitet werden"))), "image/jpeg", 0.85),
+  );
+  // neuer Dateiname pro Upload → kein Cache-Problem beim Profilbild-Wechsel
+  const path = `${userId}/avatar-${Date.now()}.jpg`;
+  const { error } = await getSupabase().storage.from("avatars").upload(path, blob, { contentType: "image/jpeg" });
+  if (error) throw error;
+  return path;
+}
