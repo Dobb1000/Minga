@@ -13,13 +13,8 @@ import type { EventItem, Moment } from "@/lib/types";
 import { useNews } from "@/lib/use-news";
 import { useWunder } from "@/lib/use-wunder";
 import { clientId, fmt, imageUrl, todayMunich } from "@/lib/utils";
-import { DailyProgress } from "@/components/daily-progress";
-import { markDone } from "@/components/daily-progress";
-
-markDone("news");       // e.g. when an article is opened (article-viewer.tsx)
-markDone("challenge");  // when the challenge is completed
-markDone("photo");      // after a successful photo upload (moment/page.tsx)
-markDone("fact");       // when the fact of the day is opened or read
+import { DailyProgress, markDone } from "@/components/daily-progress";
+import { OnboardingTour } from "@/components/onboarding-tour";
 
 const EVENT_COLORS = [
   { bg: "#F7D9E4", fg: "#8A1C47" },
@@ -59,7 +54,11 @@ export default function StartPage() {
         )}
       </div>
 
-      <DailyProgress />
+      <OnboardingTour />
+
+      <div data-tour="progress">
+        <DailyProgress />
+      </div>
 
       <MomentOfTheDay />
       <Challenge districtId={districtId} />
@@ -158,7 +157,7 @@ function MomentOfTheDay() {
   };
 
   return (
-    <Link href="/moment" className="relative block h-[250px] overflow-hidden rounded-3xl bg-[#6E1838] text-[#C9708F]">
+    <Link href="/moment" data-tour="moment-card" className="relative block h-[250px] overflow-hidden rounded-3xl bg-[#6E1838] text-[#C9708F]">
       {m?.image_path ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={imageUrl(m.image_path)} alt="" className="absolute inset-0 size-full object-cover" />
@@ -174,6 +173,7 @@ function MomentOfTheDay() {
         <button
           onClick={heart}
           aria-label={hearted ? "Herz gegeben" : "Herz geben"}
+          data-tour="moment"
           className="absolute top-3.5 right-3.5 flex min-h-8 items-center gap-1 rounded-full bg-[rgba(14,15,18,0.55)] px-2.5 py-1.5 text-xs font-semibold text-white"
         >
           <IconHeart size={13} strokeWidth={2.4} className={hearted ? "fill-[#FF8FB3] text-[#FF8FB3]" : ""} />
@@ -232,6 +232,7 @@ function Challenge({ districtId }: { districtId: number | null }) {
     if (!challenge) return;
     const next = !done;
     setDone(next);
+    if (next) markDone("challenge");
     localStorage.setItem(`minga.challenge.${challenge.day}`, next ? "1" : "0");
     const { data } = await getSupabase().rpc("set_challenge_done", {
       p_day: challenge.day,
@@ -257,6 +258,7 @@ function Challenge({ districtId }: { districtId: number | null }) {
         <button
           onClick={toggle}
           aria-label={done ? "Erledigt – rückgängig machen" : "Als erledigt markieren"}
+          data-tour="challenge"
           aria-pressed={done}
           className="flex size-14 shrink-0 items-center justify-center rounded-full text-[#15161A] transition"
           style={{ background: done ? "#C9F2DA" : "#FFC81E" }}
