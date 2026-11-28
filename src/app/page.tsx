@@ -243,25 +243,45 @@ function Challenge({ districtId }: { districtId: number | null }) {
     };
   }, [loadRanking, session]);
 
+  const [celebrate, setCelebrate] = useState(0);
+
   const toggle = async () => {
     if (!challenge) return;
     const next = !done;
     setDone(next);
+    if (next) setCelebrate((n) => n + 1); // Animation nur beim aktiven Erledigen
     setTaskDone("challenge", next); // Fortschrittsbalken (auch rückgängig)
     localStorage.setItem(`minga.challenge.${challenge.day}`, next ? "1" : "0");
+    // Zahl sofort anpassen, Server-Wert kommt gleich hinterher
+    setChallenge({ ...challenge, total: Math.max(0, challenge.total + (next ? 1 : -1)) });
     const { data } = await getSupabase().rpc("set_challenge_done", {
       p_day: challenge.day,
       p_client: clientId(),
       p_district: districtId,
       p_done: next,
     });
-    if (typeof data === "number") setChallenge({ ...challenge, total: data });
+    if (typeof data === "number") setChallenge((c) => (c ? { ...c, total: data } : c));
     loadRanking(challenge.day);
   };
+
+  useEffect(() => {
+    if (!celebrate) return;
+    const t = setTimeout(() => setCelebrate(0), 1400);
+    return () => clearTimeout(t);
+  }, [celebrate]);
 
   if (!challenge) return <div className="h-[200px] animate-pulse rounded-3xl bg-[#5B3FD1]/30" />;
 
   const top = Math.max(1, ...ranking.map((r) => r.n));
+  // Gleichstand = gleicher Platz (1, 1, 3 …)
+  const placed = ranking
+    .map((r) => ({ ...r, place: 1 + ranking.filter((o) => o.n > r.n).length }))
+    .filter((r) => r.place <= 3);
+  const leaders = placed.filter((r) => r.place === 1);
+  const leaderNames = leaders.map((r) => districtShort(r.district_id));
+  const leaderText =
+    leaderNames.length > 1 ? `${leaderNames.slice(0, -1).join(", ")} und ${leaderNames.at(-1)}` : leaderNames[0];
+  const total = challenge.total;
 
   return (
     <section className="flex flex-col gap-3.5 rounded-3xl bg-[#5B3FD1] py-[18px] pr-[18px] pl-5 text-white">
@@ -270,54 +290,111 @@ function Challenge({ districtId }: { districtId: number | null }) {
           <span className="label-caps text-[#E9E4FF]">Tageschallenge</span>
           <span className="font-display text-xl leading-tight font-semibold">{challenge.text}</span>
         </div>
-        <button
-          onClick={toggle}
-          aria-label={done ? "Erledigt – rückgängig machen" : "Als erledigt markieren"}
-          data-tour="challenge"
-          aria-pressed={done}
-          className="flex size-14 shrink-0 items-center justify-center rounded-full text-[#15161A] transition"
-          style={{ background: done ? "#C9F2DA" : "#FFC81E" }}
-        >
-          <IconCheck size={26} />
-        </button>
-      </div>
-      <div className="flex items-center gap-2.5">
-        <div className="flex" aria-hidden="true">
-          {[
-            ["LM", "#FFC81E", "#15161A"],
-            ["JS", "#F7D9E4", "#8A1C47"],
-            ["AK", "#DFF2E8", "#12513A"],
-          ].map(([t, bg, fg], i) => (
-            <span
-              key={t}
-              className="flex size-7 items-center justify-center rounded-full border-2 border-[#5B3FD1] text-[11px] font-bold"
-              style={{ background: bg, color: fg, marginLeft: i ? -8 : 0 }}
-            >
-              {t}
-            </span>
-          ))}
-        </div>
-        <span className="text-sm font-semibold">{fmt(challenge.total)} dabei</span>
-      </div>
-      {ranking.length > 0 && (
-        <div className="flex flex-col gap-2 rounded-2xl bg-white/10 px-3.5 py-3">
-          {ranking.map((r, i) => (
-            <div key={r.district_id} className="flex items-center gap-2.5 text-[13px]">
-              <span className="w-[92px] shrink-0 truncate font-semibold">{districtShort(r.district_id)}</span>
-              <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/20">
+        <div className="relative shrink-0">
+          {celebrate > 0 && (
+            <span key={celebrate} aria-hidden="true" className="pointer-events-none absolute inset-0">
+              <span className="minga-ring absolute inset-0 rounded-full border-4 border-[#C9F2DA]" />
+              {CONFETTI.map((c, i) => (
                 <span
-                  className="block h-full rounded-full"
-                  style={{ width: `${(r.n / top) * 100}%`, background: i === 0 ? "#FFC81E" : "rgba(255,255,255,0.7)" }}
+                  key={i}
+                  className="minga-confetti absolute top-1/2 left-1/2 size-2 rounded-[2px]"
+                  style={{ background: c.color, "--dx": `${c.dx}px`, "--dy": `${c.dy}px`, "--rot": `${c.rot}deg` } as React.CSSProperties}
                 />
+              ))}
+            </span>
+          )}
+          <button
+            onClick={toggle}
+            aria-label={done ? "Erledigt – rückgängig machen" : "Als erledigt markieren"}
+            data-tour="challenge"
+            aria-pressed={done}
+            className="relative flex size-14 items-center justify-center rounded-full text-[#15161A] transition-colors"
+            style={{ background: done ? "#C9F2DA" : "#FFC81E" }}
+          >
+            <span key={celebrate} className={`flex ${celebrate ? "minga-pop" : ""}`}>
+              <IconCheck size={26} />
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <p className="flex items-baseline gap-2" aria-live="polite">
+        <span key={total} className="minga-bump font-display text-[28px] leading-none font-extrabold">
+          {fmt(total)}
+        </span>
+        <span className="text-sm font-semibold text-[#E9E4FF]">
+          {total === 0
+            ? "Noch niemand – sei heute die erste Person!"
+            : total === 1
+              ? "Teilnehmer hat die Challenge heute erledigt"
+              : "Teilnehmer haben die Challenge heute erledigt"}
+        </span>
+      </p>
+
+      {done && (
+        <div className="minga-reveal flex flex-col gap-2.5 rounded-2xl bg-white/10 px-3.5 py-3" aria-live="polite">
+          {celebrate > 0 && <span className="text-sm font-bold text-[#C9F2DA]">Geschafft! Du bist dabei.</span>}
+          {leaders.length > 0 ? (
+            <>
+              <span className="text-[13px] text-[#E9E4FF]">
+                {leaders.length > 1 ? "Gleichauf vorne liegen" : "Vorne liegt"}{" "}
+                <strong className="text-white">{leaderText}</strong>
               </span>
-              <span className="w-8 shrink-0 text-right font-semibold">{r.n}</span>
-            </div>
-          ))}
+              <ol className="flex flex-col gap-2">
+                {placed.map((r, i) => (
+                  <li key={r.district_id} className="flex items-center gap-2.5 text-[13px]">
+                    <span
+                      className="flex size-6 shrink-0 items-center justify-center rounded-full text-[12px] font-extrabold"
+                      style={{ background: PODIUM[r.place - 1].bg, color: PODIUM[r.place - 1].fg }}
+                      aria-label={`Platz ${r.place}`}
+                    >
+                      {r.place}
+                    </span>
+                    <span className="w-[84px] shrink-0 truncate font-semibold">{districtShort(r.district_id)}</span>
+                    <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/20">
+                      <span
+                        className="minga-bar block h-full origin-left rounded-full"
+                        style={{
+                          width: `${(r.n / top) * 100}%`,
+                          background: r.place === 1 ? "#FFC81E" : "rgba(255,255,255,0.7)",
+                          animationDelay: `${150 + i * 120}ms`,
+                        }}
+                      />
+                    </span>
+                    <span className="w-8 shrink-0 text-right font-semibold">{fmt(r.n)}</span>
+                  </li>
+                ))}
+              </ol>
+            </>
+          ) : (
+            <span className="text-[13px] text-[#E9E4FF]">Noch kein Viertel im Ranking.</span>
+          )}
+          {!districtId && (
+            <span className="text-[12px] text-[#E9E4FF]">Wähl dein Viertel, damit deine Teilnahme dort zählt.</span>
+          )}
         </div>
       )}
     </section>
   );
 }
+
+const PODIUM = [
+  { bg: "#FFC81E", fg: "#15161A" },
+  { bg: "#E3E6EC", fg: "#15161A" },
+  { bg: "#E8B48A", fg: "#4A2410" },
+];
+
+/** Konfetti-Teilchen rund um den Haken (feste Werte, damit SSR und Client gleich sind) */
+const CONFETTI = Array.from({ length: 14 }, (_, i) => {
+  const a = (i / 14) * Math.PI * 2;
+  const r = 46 + (i % 3) * 14;
+  return {
+    dx: Math.round(Math.cos(a) * r),
+    dy: Math.round(Math.sin(a) * r),
+    rot: (i * 67) % 360,
+    color: ["#FFC81E", "#C9F2DA", "#F7D9E4", "#FFFFFF"][i % 4],
+  };
+});
 
 /* ---------------- Lächel-Index ---------------- */
 function SmileIndex({ districtId }: { districtId: number | null }) {
