@@ -11,13 +11,13 @@
 //  6. Mit Foto bei Fehler nie automatisch freigeben
 //
 // Secrets:  npx supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
-// optional: MODERATION_MODEL (Default claude-haiku-5-5), MODERATION_FAIL_OPEN (Default true, nur Text-Momente)
+// optional: MODERATION_MODEL (Default claude-haiku-5-5), MODERATION_FAIL_OPEN (Default false)
 
 import { createClient } from "@supabase/supabase-js"
 
 const MODEL = Deno.env.get("MODERATION_MODEL") ?? "claude-haiku-5-5"
 const API_KEY = Deno.env.get("ANTHROPIC_API_KEY")
-const FAIL_OPEN = (Deno.env.get("MODERATION_FAIL_OPEN") ?? "true") === "true"
+const FAIL_OPEN = (Deno.env.get("MODERATION_FAIL_OPEN") ?? "false") === "true"
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
@@ -82,7 +82,12 @@ Nur bei klaren Fällen:
 - leidende, verletzte oder tote Tiere, Tierquälerei
 - Nacktheit, Sexualisiertes, Anzügliches
 - Drogen, Alkoholexzesse
-- Hass, Beleidigungen, Mobbing, Diskriminierung, Extremismus-Symbole, obszöne Gesten
+- Hass, Beleidigungen, Schimpfwörter, Flüche, Mobbing, Diskriminierung, Extremismus-Symbole, obszöne Gesten
+  - Schimpfwörter sind in jeder Sprache verboten. Prüfe also nicht nur deutsche Begriffe, sondern auch englische,
+    türkische, arabische, russische, polnische, spanische, französische, italienische und andere Beleidigungen.
+    Leicht verstellte Schreibweisen wie „F*u*c*k“, „scheiß e“, Unicode-Umlaut-Ersatz oder Abwandlungen zählen ebenfalls.
+  - Insbesondere ist „pula“ ein beleidigender vulgärer Ausdruck und muss abgelehnt werden, auch wenn der restliche
+    Beitrag harmlos klingt. Solche Wörter niemals bestätigen oder freigeben.
 - Beschwerden, Lästern oder Streit als Hauptaussage (ein kleiner Grantel mit positiver Wendung ist okay: „Regen, aber der Regenbogen war's wert“)
 - Wahlkampf/Parteiwerbung, Missionierung, Werbung, Verkauf, Spendenaufrufe, Spam
 - Falschinformationen über Ereignisse oder Personen
@@ -166,6 +171,37 @@ const PRIVATE_DATA_PATTERNS = [
   /\b[A-ZÄÖÜ]{1,3}[\s-][A-Z]{1,2}[\s-]?\d{1,4}[EH]?\b/, // Kfz-Kennzeichen (z. B. M-AB 1234)
   /\bDE\d{2}[\s]?(\d{4}[\s]?){4}\d{2}\b/i, // IBAN
 ]
+
+// Bekannte Schimpfwörter in gängigen Sprachen. Das ist nur ein schneller Vorfilter;
+// die KI prüft zusätzlich obskure und verstellte Schreibweisen in jeder Sprache.
+const PROFANITY_PATTERNS = [
+  /\b(?:schei(?:ss|ß)e?|scheisse|kack[eart]?|arschloch|arschl[oö]ch(er)?|hurensohn|wichser|wichs(?:en)?|fick(?:en|er)?|f[o0]tze|d[e3]pp(?:er)?|sau(?:pack|kopf)|verpiss dich|bl[oö]de sau|dumme sau|vollidiot)\b/i,
+  /\b(?:fuck(?:er|ing)?|shit|bullshit|bitch(?:es)?|bastard|asshole|cunt|dickhead|motherfucker|stupid|idiot)\b/i,
+  /\b(?:mierda|mierd[ae]|puta|puto|pula|cabron|cabr[oó]n|gilipollas|pendejo|joder|cojones|hijueputa|hdp)\b/i,
+  /\b(?:merde|putain|connard|connasse|con(?:ne)?|salaud|enfoir[eé]|nique|ta gueule)\b/i,
+  /\b(?:cazzo|merda|stronzo|stronza|puttana|vaffanculo|testa di cazzo)\b/i,
+  /\b(?:kahretsin|orospu|orosbu|g[oö]t|götveren|amk|aq|siktir|sikik|salak|piç|pezevenk|kahpe)\b/i,
+  /(?:[пП]изд(?:а|ец)|[хХ]уй|[бБ]ля(?:ть)?|[сС]ука|[мМ]удак|[дД]ебил|[уУ]ебан)/u,
+  /(?:[кК]урва|[чЧ]uj|[hH]uj|[pP]ierdol|[dD]ebi[lł]|[gG]ówn[oa]|[cC]hok?)[\p{L}]*/u,
+]
+
+const PROFANITY_REPLY =
+  "Schimpfwörter gehören nicht auf minga. Magst du deinen Moment noch einmal freundlich und respektvoll erzählen?"
+
+function containsProfanity(text: string) {
+  const normalizedText = text
+    .normalize("NFKC")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/(?<=\p{L})[\p{P}\p{S}_./-]+(?=\p{L})/gu, "")
+    .replace(/0/g, "o")
+    .replace(/1/g, "i")
+    .replace(/3/g, "e")
+    .replace(/4/g, "a")
+    .replace(/5/g, "s")
+    .replace(/7/g, "t")
+
+  return PROFANITY_PATTERNS.some((re) => re.test(text) || re.test(normalizedText))
+}
 
 const PRIVATE_DATA_REPLY =
   "Telefonnummern, Links & Co. bleiben bei uns draußen – minga. ist kein Schwarzes Brett. 😉 Erzähl lieber vom schönen Moment!"
@@ -267,6 +303,11 @@ async function moderate(text: string, image: Blob | null): Promise<Verdict> {
     return { approved: false, reason: INJECTION_REPLY, checkedBy: "filter", injection: true }
   }
 
+  if (containsProfanity(text)) {
+    console.warn("Schimpfwort erkannt:", text.slice(0, 200))
+    return { approved: false, reason: PROFANITY_REPLY, checkedBy: "filter" }
+  }
+
   if (isIrrelevant(text, !!image)) {
     return { approved: false, reason: IRRELEVANT_REPLY, checkedBy: "filter" }
   }
@@ -276,8 +317,7 @@ async function moderate(text: string, image: Blob | null): Promise<Verdict> {
   }
 
   if (!API_KEY) {
-    if (image) return { approved: false, reason: "Fotos können gerade nicht geprüft werden – versuch's später nochmal.", checkedBy: "fallback", error: "ANTHROPIC_API_KEY fehlt" }
-    return { approved: true, reason: "", checkedBy: "fallback", error: "ANTHROPIC_API_KEY fehlt" }
+    return { approved: false, reason: "Die Prüfung macht grad Brotzeit – versuch's in einer Minute nochmal.", checkedBy: "fallback", error: "ANTHROPIC_API_KEY fehlt" }
   }
 
   // 2. User-Inhalt JSON-kodiert und klar abgegrenzt
@@ -327,8 +367,63 @@ async function moderate(text: string, image: Blob | null): Promise<Verdict> {
   return { approved, reason: injection ? INJECTION_REPLY : reason, checkedBy: "ai", injection }
 }
 
+declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void }
+
+let profanityCleanupComplete = false
+let profanityCleanupTask: Promise<void> | null = null
+
+async function purgeExistingProfaneMoments() {
+  const matches: { id: string; image_path: string | null }[] = []
+  const pageSize = 500
+  let offset = 0
+
+  while (true) {
+    const { data, error } = await admin
+      .from("moments")
+      .select("id, text, image_path")
+      .in("status", ["approved", "pending"])
+      .order("created_at", { ascending: true })
+      .range(offset, offset + pageSize - 1)
+    if (error) throw error
+
+    for (const moment of data ?? []) {
+      if (containsProfanity(moment.text)) matches.push({ id: moment.id, image_path: moment.image_path })
+    }
+
+    if (!data || data.length < pageSize) break
+    offset += pageSize
+  }
+
+  for (let i = 0; i < matches.length; i += 100) {
+    const imagePaths = matches.slice(i, i + 100).flatMap((moment) => moment.image_path ? [moment.image_path] : [])
+    if (!imagePaths.length) continue
+    const { error } = await admin.storage.from("posts").remove(imagePaths)
+    if (error) throw error
+  }
+
+  for (let i = 0; i < matches.length; i += 100) {
+    const ids = matches.slice(i, i + 100).map((moment) => moment.id)
+    const { error } = await admin.from("moments").delete().in("id", ids)
+    if (error) throw error
+  }
+
+  console.info(`[moderate-post] Bereinigung abgeschlossen: ${matches.length} Moment(e) mit Schimpfwörtern entfernt`)
+}
+
+function scheduleProfanityCleanup() {
+  if (profanityCleanupComplete || profanityCleanupTask) return
+
+  profanityCleanupTask = purgeExistingProfaneMoments()
+    .then(() => { profanityCleanupComplete = true })
+    .catch((error) => { console.error("[moderate-post] Bereinigung bestehender Momente fehlgeschlagen:", error) })
+    .finally(() => { profanityCleanupTask = null })
+
+  EdgeRuntime.waitUntil(profanityCleanupTask)
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS })
+  scheduleProfanityCleanup()
 
   try {
     const { moment_id } = await req.json().catch(() => ({}))

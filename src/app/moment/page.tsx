@@ -29,6 +29,8 @@ export default function MomentPage() {
   const { session, profile } = useAuth();
   const fileInput = useRef<HTMLInputElement>(null);
   const [moments, setMoments] = useState<Moment[]>([]);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [anon, setAnon] = useState(true);
   const [name, setName] = useState("");
@@ -74,13 +76,35 @@ export default function MomentPage() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setName(localStorage.getItem("minga.name") ?? "");
-    getSupabase()
-      .from("moments")
-      .select(MOMENT_COLS)
-      .eq("status", "approved")
-      .order("created_at", { ascending: false })
-      .limit(30)
-      .then(({ data }) => setMoments((data as Moment[]) ?? []));
+
+    let active = true;
+    const refreshMoments = async () => {
+      const { data, error } = await getSupabase()
+        .from("moments")
+        .select(MOMENT_COLS)
+        .eq("status", "approved")
+        .order("created_at", { ascending: false })
+        .limit(30);
+      if (error) {
+        console.error("[moments] Pinnwand konnte nicht aktualisiert werden:", error);
+        return;
+      }
+      if (active) setMoments((data as Moment[]) ?? []);
+    };
+
+    void refreshMoments();
+    const refreshWhenVisible = () => {
+      if (!document.hidden) void refreshMoments();
+    };
+    const timer = window.setInterval(refreshWhenVisible, 15_000);
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
   }, []);
 
   // Eigene Momente: mit Konto übers Konto, ohne Konto übers Gerät
@@ -113,6 +137,24 @@ export default function MomentPage() {
     setFile(null);
     setPreview(null);
     if (fileInput.current) fileInput.current.value = "";
+  }
+
+  async function deleteMoment(id: string) {
+    if (!session || deletingId) return;
+    setDeletingId(id);
+    setDeleteError(null);
+    try {
+      const { error } = await getSupabase().functions.invoke("delete-moment", { body: { moment_id: id } });
+      if (error) throw error;
+      setMoments((items) => items.filter((item) => item.id !== id));
+      setMine((items) => items.filter((item) => item !== id));
+      localStorage.removeItem(`minga.heart.${id}`);
+      localStorage.setItem(MINE_KEY, JSON.stringify(readMine().filter((item) => item !== id)));
+    } catch (cause) {
+      setDeleteError(cause instanceof Error ? cause.message : "Der Moment konnte nicht gelöscht werden.");
+    } finally {
+      setDeletingId(null);
+    }
   }
 
   async function submit() {
@@ -361,7 +403,15 @@ export default function MomentPage() {
             mine={mine}
             freshId={freshId}
             register={registerNote}
+            canDelete={!!session}
+            deletingId={deletingId}
+            onDelete={deleteMoment}
           />
+          {deleteError && (
+            <p role="alert" className="rounded-xl bg-[#FDECEC] px-3 py-2.5 text-sm text-[#8F1D1D]">
+              {deleteError}
+            </p>
+          )}
         </section>
       )}
     </div>
@@ -416,11 +466,17 @@ function Pinboard({
   mine,
   freshId,
   register,
+  canDelete,
+  deletingId,
+  onDelete,
 }: {
   moments: Moment[];
   mine: string[];
   freshId: string | null;
   register: (id: string, el: HTMLDivElement | null) => void;
+  canDelete: boolean;
+  deletingId: string | null;
+  onDelete: (id: string) => void;
 }) {
   // Lange Momente werden quer über die ganze Pinnwand gesteckt,
   // die kurzen dazwischen laufen weiter in zwei Spalten.
@@ -451,7 +507,15 @@ function Pinboard({
   flush();
   const note = (m: Moment, wide = false) => (
     <div key={m.id} ref={(el) => register(m.id, el)}>
-      <Note m={m} own={mine.includes(m.id)} fresh={m.id === freshId} wide={wide} />
+      <Note
+        m={m}
+        own={mine.includes(m.id)}
+        fresh={m.id === freshId}
+        wide={wide}
+        canDelete={canDelete}
+        deleting={deletingId === m.id}
+        onDelete={() => onDelete(m.id)}
+      />
     </div>
   );
   return (
@@ -481,7 +545,23 @@ function isWide(m: Moment) {
   return m.text.length > WIDE_FROM;
 }
 
-function Note({ m, own, fresh, wide = false }: { m: Moment; own: boolean; fresh: boolean; wide?: boolean }) {
+function Note({
+  m,
+  own,
+  fresh,
+  wide = false,
+  canDelete,
+  deleting,
+  onDelete,
+}: {
+  m: Moment;
+  own: boolean;
+  fresh: boolean;
+  wide?: boolean;
+  canDelete: boolean;
+  deleting: boolean;
+  onDelete: () => void;
+}) {
   const h = hashId(m.id);
   const color = own ? OWN : COLORS[h % COLORS.length];
   const shape = wide ? "8px 22px 8px 22px" : SHAPES[(h >>> 3) % SHAPES.length];
@@ -522,9 +602,23 @@ function Note({ m, own, fresh, wide = false }: { m: Moment; own: boolean; fresh:
         />
       )}
       {own && (
-        <span className="self-start rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: color.pin }}>
-          Dein Moment
-        </span>
+        <div className="flex w-full items-center justify-between gap-2">
+          <span className="rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: color.pin }}>
+            Dein Moment
+          </span>
+          {canDelete && (
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm("Möchtest du diesen Moment wirklich löschen?")) onDelete();
+              }}
+              disabled={deleting}
+              className="min-h-8 rounded-full px-2 text-xs font-semibold text-[#8F1D1D] underline underline-offset-2 disabled:opacity-60"
+            >
+              {deleting ? "Wird gelöscht …" : "Löschen"}
+            </button>
+          )}
+        </div>
       )}
       {m.image_path && (
         // eslint-disable-next-line @next/next/no-img-element

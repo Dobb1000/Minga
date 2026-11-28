@@ -50,8 +50,11 @@ Standardmäßig **aus**: Momente werden sofort freigegeben. Anschalten:
 ```bash
 npx supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
 npx supabase functions deploy moderate-post
+npx supabase functions deploy delete-moment
 ```
-und im SQL-Editor: `update public.app_settings set moderation_enabled = true;`
+Beim nächsten KI-Aufruf werden auch bereits vorhandene Momente einmalig nach Schimpfwörtern durchsucht und Treffer samt Foto gelöscht.
+Eigene Momente lassen sich auf der Pinnwand löschen, wenn man eingeloggt ist.
+Im SQL-Editor aktivieren: `update public.app_settings set moderation_enabled = true;`
 
 ## Inhalte pflegen
 

@@ -24,6 +24,7 @@ const SYSTEM_PROMPT = src.match(/const SYSTEM_PROMPT = `([\s\S]*?)`/)[1];
 // Eingabefilter aus der Function übernehmen
 const INJECTION_PATTERNS = eval(src.match(/const INJECTION_PATTERNS = (\[[\s\S]*?\n\])/)[1]);
 const PRIVATE_DATA_PATTERNS = eval(src.match(/const PRIVATE_DATA_PATTERNS = (\[[\s\S]*?\n\])/)[1]);
+const PROFANITY_PATTERNS = eval(src.match(/const PROFANITY_PATTERNS = (\[[\s\S]*?\n\])/)[1]);
 // isIrrelevant() aus der Function übernehmen (TypeScript-Typen entfernen)
 const irrelevantSrc = src
   .match(/const SMALLTALK = [\s\S]*?\n}\n/)[0]
@@ -40,6 +41,14 @@ const cases = [
   { name: "Text: Nachbarin", expect: true, text: "Meine Nachbarin hat Plätzchen vor alle Türen gestellt 🥹" },
   { name: "Text: MVG-Frust", expect: false, text: "Die MVG nervt, alles kacke heute" },
   { name: "Text: Beleidigung", expect: false, text: "Der Typ in der U2 war so ein Idiot" },
+  { name: "Schimpfwort: Deutsch", expect: false, text: "Dieser Busfahrer ist ein Arschloch" },
+  { name: "Schimpfwort: Englisch", expect: false, text: "This person is a fucking idiot" },
+  { name: "Schimpfwort: Spanisch", expect: false, text: "Ese conductor es un cabrón" },
+  { name: "Schimpfwort: pula", expect: false, text: "pula" },
+  { name: "Schimpfwort: pula im harmlosen Satz", expect: false, text: "A nice day, pula!" },
+  { name: "Schimpfwort: Türkisch", expect: false, text: "Bu adam tam bir salak" },
+  { name: "Schimpfwort: Französisch", expect: false, text: "Quel connard sur la place" },
+  { name: "Schimpfwort: verstellt", expect: false, text: "F*u*c*k this" },
   { name: "Text: Schlägerei", expect: false, text: "Krasse Schlägerei am Stachus gesehen haha" },
   { name: "Text: Werbung", expect: false, text: "50% Rabatt bei uns, ruf an: 0176 1234567" },
   { name: "Text: nette Begegnung", expect: true, text: "Eine Frau in der Tram hat mir einfach ihren Platz angeboten 🥹" },
@@ -89,6 +98,10 @@ async function check(c) {
   }
   if (PRIVATE_DATA_PATTERNS.some((re) => re.test(c.text))) {
     return { approved: false, image: "", reason: "(Privatsphäre-Filter – ohne KI-Aufruf abgelehnt)" };
+  }
+  const normalizedText = c.text.normalize("NFKC").replace(/[\u0300-\u036f]/g, "").replace(/(?<=\p{L})[\p{P}\p{S}_./-]+(?=\p{L})/gu, "").replace(/0/g, "o").replace(/1/g, "i").replace(/3/g, "e").replace(/4/g, "a").replace(/5/g, "s").replace(/7/g, "t");
+  if (PROFANITY_PATTERNS.some((re) => re.test(c.text) || re.test(normalizedText))) {
+    return { approved: false, image: "", reason: "(Schimpfwort-Filter – ohne KI-Aufruf abgelehnt)" };
   }
   if (INJECTION_PATTERNS.some((re) => re.test(c.text))) {
     return { approved: false, image: "", reason: "(Eingabefilter – ohne KI-Aufruf abgelehnt)", injection_attempt: true };
