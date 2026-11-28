@@ -13,7 +13,7 @@ const TASKS: { id: DailyTask; label: string }[] = [
 
 const EVENT = "minga-daily-progress";
 
-/** One storage key per calendar day, so progress resets automatically at midnight. */
+/** Ein Speicher-Schlüssel pro Tag, damit der Fortschritt um Mitternacht zurückgesetzt wird. */
 function todayKey() {
   const d = new Date();
   return `minga-daily-${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -27,21 +27,27 @@ function read(): DailyTask[] {
   }
 }
 
-/** Call this from any page/component when the user finishes a task. */
-export function markDone(task: DailyTask) {
+/** Aufgabe als erledigt (true) oder nicht erledigt (false) setzen. */
+export function setTaskDone(task: DailyTask, value: boolean) {
   try {
     const done = read();
-    if (done.includes(task)) return;
-    localStorage.setItem(todayKey(), JSON.stringify([...done, task]));
+    if (done.includes(task) === value) return;
+    const next = value ? [...done, task] : done.filter((t) => t !== task);
+    localStorage.setItem(todayKey(), JSON.stringify(next));
     window.dispatchEvent(new Event(EVENT));
   } catch {
-    /* storage unavailable: ignore */
+    /* Speicher nicht verfügbar: ignorieren */
   }
 }
 
-export function DailyProgress() {
-  const [done, setDone] = useState<DailyTask[]>([]);
+/** Aufrufen, wenn der Nutzer eine Aufgabe erledigt hat. */
+export function markDone(task: DailyTask) {
+  setTaskDone(task, true);
+}
 
+/** Liste der heute erledigten Aufgaben (aktualisiert sich live). */
+export function useDailyDone() {
+  const [done, setDone] = useState<DailyTask[]>([]);
   useEffect(() => {
     const sync = () => setDone(read());
     sync();
@@ -52,7 +58,37 @@ export function DailyProgress() {
       window.removeEventListener("storage", sync);
     };
   }, []);
+  return done;
+}
 
+const RED = "#D93B3B";
+const GREEN = "#18794E";
+
+function Mark({ done }: { done: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        width: 16,
+        height: 16,
+        borderRadius: 999,
+        background: done ? GREEN : RED,
+        flexShrink: 0,
+        transition: "background 0.3s ease",
+      }}
+    >
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+        {done ? <path d="M5 12l5 5L20 7" /> : <path d="M6 6l12 12M18 6L6 18" />}
+      </svg>
+    </span>
+  );
+}
+
+export function DailyProgress() {
+  const done = useDailyDone();
   const count = done.length;
   const complete = count === TASKS.length;
 
@@ -66,11 +102,11 @@ export function DailyProgress() {
           marginBottom: 8,
           fontSize: 14,
           fontWeight: 600,
-          color: "#1a1a1a",
+          color: "#15161A",
         }}
       >
         <span>{complete ? "Alles geschafft!" : "Dein Tag"}</span>
-        <span style={{ fontWeight: 500, color: "#6b6b7b" }}>
+        <span style={{ fontWeight: 600, color: complete ? GREEN : RED }}>
           {count} von {TASKS.length}
         </span>
       </div>
@@ -91,24 +127,25 @@ export function DailyProgress() {
                 style={{
                   height: 8,
                   borderRadius: 999,
-                  background: isDone ? "#FFC81E" : "#E3E4F0",
+                  background: isDone ? GREEN : RED,
                   transition: "background 0.3s ease",
                 }}
               />
               <div
                 style={{
                   marginTop: 6,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 4,
                   fontSize: 12,
-                  textAlign: "center",
-                  fontWeight: isDone ? 700 : 500,
-                  color: isDone ? "#1a1a1a" : "#8a8a9a",
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
+                  fontWeight: 600,
+                  color: isDone ? GREEN : RED,
+                  minWidth: 0,
                 }}
               >
-                {isDone ? "✓ " : ""}
-                {t.label}
+                <Mark done={isDone} />
+                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.label}</span>
               </div>
             </div>
           );

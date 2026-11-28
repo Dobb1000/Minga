@@ -122,8 +122,8 @@ export default function MomentPage() {
 
       if (!anon && name.trim()) localStorage.setItem("minga.name", name.trim());
       if (!session) localStorage.setItem(POSTED_KEY, todayMunich());
+      if (file) markDone("photo"); // Tagesfortschritt: Foto hochgeladen
       setPostedToday(true);
-      markDone("photo");
       setMoments((ms) => [
         {
           id,

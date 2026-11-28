@@ -28,8 +28,10 @@ export function ArticleViewer({
   const count = items.length;
   const idx = Math.max(0, Math.min(index, count - 1));
 
-  // Tagesfortschritt: eine gute Nachricht gelesen
-  useEffect(() => markDone("news"), []);
+  // Tagesfortschritt: Artikel angesehen
+  useEffect(() => {
+    markDone("news");
+  }, []);
 
   useEffect(() => {
     const el = ref.current;
