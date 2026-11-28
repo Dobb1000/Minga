@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { markDone } from "@/components/daily-progress";
 import { useDistrict } from "@/components/district-provider";
@@ -12,8 +12,17 @@ import { MOMENT_COLS, type Moment } from "@/lib/types";
 import { compressImage, imageUrl, timeAgo, todayMunich } from "@/lib/utils";
 
 type Phase = "idle" | "sending" | "checking" | "rejected" | "done";
-/** Ohne Konto: Tageslimit pro Gerät */
-const POSTED_KEY = "minga.moment.day";
+/** Ohne Konto: welche Momente deine sind (nur auf diesem Gerät) */
+const MINE_KEY = "minga.moment.mine";
+
+function readMine(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(MINE_KEY) ?? "[]");
+    return Array.isArray(v) ? v : v?.id ? [v.id] : [];
+  } catch {
+    return [];
+  }
+}
 
 export default function MomentPage() {
   const { districtId } = useDistrict();
@@ -28,7 +37,37 @@ export default function MomentPage() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [reason, setReason] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [postedToday, setPostedToday] = useState(false);
+  // Eigene Momente (beliebig viele) – werden auf der Pinnwand markiert
+  const [mine, setMine] = useState<string[]>([]);
+  // Pin-Animation: der gerade geteilte Moment fliegt an die Pinnwand, die anderen rutschen weiter
+  const [freshId, setFreshId] = useState<string | null>(null);
+  const noteEls = useRef(new Map<string, HTMLDivElement>());
+  const prevRects = useRef<Map<string, DOMRect> | null>(null);
+  const registerNote = useCallback((id: string, el: HTMLDivElement | null) => {
+    if (el) noteEls.current.set(id, el);
+    else noteEls.current.delete(id);
+  }, []);
+
+  useLayoutEffect(() => {
+    const prev = prevRects.current;
+    if (!prev) return;
+    prevRects.current = null;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    noteEls.current.forEach((el, id) => {
+      const a = prev.get(id);
+      if (!a) return;
+      const b = el.getBoundingClientRect();
+      const dx = a.left - b.left;
+      const dy = a.top - b.top;
+      if (!dx && !dy) return;
+      el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0, 0)" }], {
+        duration: 600,
+        delay: 80,
+        easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        fill: "backwards",
+      });
+    });
+  }, [moments, phase]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -42,16 +81,16 @@ export default function MomentPage() {
       .then(({ data }) => setMoments((data as Moment[]) ?? []));
   }, []);
 
-  // 1 Moment pro Tag – mit Konto am Konto geprüft (abgelehnte zählen nicht), ohne Konto pro Gerät
+  // Eigene Momente: mit Konto übers Konto, ohne Konto übers Gerät
   useEffect(() => {
     if (!session) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setPostedToday(localStorage.getItem(POSTED_KEY) === todayMunich());
+      setMine(readMine());
       return;
     }
     getSupabase()
-      .rpc("my_moment_today")
-      .then(({ data }) => setPostedToday(data === true));
+      .rpc("my_moments")
+      .then(({ data }) => setMine(((data as Moment[] | null) ?? []).map((m) => m.id)));
   }, [session]);
 
   // Eingeloggt: Standard „anonym“ und Name kommen aus dem Profil/den Einstellungen
@@ -125,9 +164,11 @@ export default function MomentPage() {
 
       setReason(status?.moderation_reason ?? null); // freundlicher KI-Satz bei Freigabe
       if (!anon && name.trim()) localStorage.setItem("minga.name", name.trim());
-      if (!session) localStorage.setItem(POSTED_KEY, todayMunich());
+      if (!session) localStorage.setItem(MINE_KEY, JSON.stringify([id, ...readMine()].slice(0, 200)));
+      setMine((ids) => [id, ...ids]);
+      prevRects.current = new Map([...noteEls.current].map(([k, el]) => [k, el.getBoundingClientRect()]));
+      setFreshId(id);
       if (file) markDone("photo"); // Tagesfortschritt: Foto hochgeladen
-      setPostedToday(true);
       setMoments((ms) => [
         {
           id,
@@ -157,20 +198,22 @@ export default function MomentPage() {
     <div className="flex flex-col gap-3.5">
       <div className="px-1 pt-1">
         <h1 className="font-display text-[28px] font-extrabold">Moment des Tages</h1>
-        <div className="mt-1 text-sm text-[#555B66]">Was war heute schön? Ein Moment pro Tag.</div>
+        <div className="mt-1 text-sm text-[#555B66]">Was war heute schön? Teil so viele Momente, wie du magst.</div>
       </div>
 
-      {postedToday && phase !== "rejected" ? (
-        <section className="flex flex-col items-center gap-2 rounded-[20px] bg-white p-6 text-center">
-          <span className="flex size-12 items-center justify-center rounded-full bg-[#F7D9E4] text-[#B4235A]">
-            <IconCheck />
+      {phase === "done" && (
+        <div role="status" className="flex items-center gap-2.5 rounded-[22px] bg-white py-2 pr-3.5 pl-2 text-sm">
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#B4235A] text-white">
+            <IconCheck size={16} strokeWidth={3} />
           </span>
-          <p className="font-display text-xl font-semibold">Dein Moment ist drin!</p>
-          <p className="text-sm text-[#555B66]">
-            {phase === "done" && reason ? reason : "Danke, dass du München ein bisschen schöner machst. Bis morgen!"}
-          </p>
-        </section>
-      ) : (
+          <span className="flex min-w-0 flex-col">
+            <span className="font-semibold">Dein Moment hängt an der Pinnwand!</span>
+            {/* freundlicher Satz der KI bei Freigabe (von Oskar) */}
+            {reason && <span className="text-[13px] leading-snug text-[#555B66]">{reason}</span>}
+          </span>
+        </div>
+      )}
+
         <section className="flex flex-col gap-3 rounded-[20px] bg-white p-4">
           <label htmlFor="moment-text" className="text-[15px] font-bold">
             Schreib was Eigenes
@@ -273,33 +316,141 @@ export default function MomentPage() {
             Jeder Moment wird vor dem Veröffentlichen von der KI geprüft.
           </div>
         </section>
-      )}
 
-      {moments.map((m) => (
-        <article key={m.id} className="overflow-hidden rounded-[20px] bg-white">
-          {m.image_path && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={imageUrl(m.image_path)} alt="" className="h-[180px] w-full object-cover" />
-          )}
-          <div className="flex flex-col gap-2 px-4 pt-3.5 pb-4">
-            <p className="text-base leading-normal">{m.text}</p>
-            <div className="flex items-center justify-between gap-2 text-[13px] text-[#555B66]">
-              <span className="flex min-w-0 items-center gap-2">
-                <AuthorAvatar name={m.author_name} avatar={m.author_avatar} />
-                <span className="min-w-0">
-                  <span className="block truncate font-semibold text-[#15161A]">{m.author_name ?? "anonym"}</span>
-                  <span className="block truncate">
-                    {districtShort(m.district_id)} · {timeAgo(m.created_at)}
-                  </span>
-                </span>
-              </span>
-              <span className="flex shrink-0 items-center gap-1 font-semibold text-[#18794E]">
-                <IconCheck size={14} strokeWidth={2.4} /> KI-geprüft
-              </span>
-            </div>
+      {moments.length > 0 && (
+        <section aria-labelledby="pinnwand-titel" className="flex flex-col gap-2">
+          <style>{PIN_KEYFRAMES}</style>
+          <div className="flex items-center justify-between gap-2 px-1">
+            <h2 id="pinnwand-titel" className="font-display text-lg font-bold">
+              Pinnwand
+            </h2>
+            <span className="flex items-center gap-1 text-xs font-semibold text-[#18794E]">
+              <IconCheck size={13} strokeWidth={2.6} /> alle KI-geprüft
+            </span>
           </div>
-        </article>
+          <Pinboard
+            moments={moments}
+            mine={mine}
+            freshId={freshId}
+            register={registerNote}
+          />
+        </section>
+      )}
+    </div>
+  );
+}
+/* ---------------- Pinnwand ---------------- */
+
+const COLORS = [
+  { bg: "#DDF3E6", fg: "#12513A", pin: "#18794E" },
+  { bg: "#E1ECFB", fg: "#17396E", pin: "#1D5FBF" },
+  { bg: "#FFF1C2", fg: "#6B4E00", pin: "#E0A800" },
+  { bg: "#ECE7FB", fg: "#3F2A99", pin: "#5B3FD1" },
+  { bg: "#FCE5D3", fg: "#6B3608", pin: "#A34D00" },
+];
+const OWN = { bg: "#FBE3EC", fg: "#6E1838", pin: "#B4235A" };
+/** Verschiedene Zettel-Formen: L-Ecken, ganz rund, Wolke */
+const SHAPES = [
+  "20px 20px 20px 4px",
+  "4px 20px 20px 20px",
+  "30px",
+  "20px 4px 20px 20px",
+  "34px 14px 30px 16px / 22px 32px 18px 30px",
+  "20px 20px 4px 20px",
+];
+const TILTS = [-1.2, 0.9, -0.6, 1.3, -0.9, 0.5];
+
+const PIN_KEYFRAMES = `
+@keyframes minga-pin-drop {
+  0% { opacity: 0; transform: translateY(-80px) scale(1.18) rotate(calc(var(--tilt) - 9deg)); }
+  55% { opacity: 1; transform: translateY(8px) scale(0.97) rotate(calc(var(--tilt) + 2deg)); }
+  78% { transform: translateY(-3px) scale(1.01) rotate(var(--tilt)); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(var(--tilt)); }
+}
+@keyframes minga-pin-pop {
+  0%, 50% { transform: translateX(-50%) scale(0); }
+  72% { transform: translateX(-50%) scale(1.45); }
+  100% { transform: translateX(-50%) scale(1); }
+}`;
+
+function hashId(id: string) {
+  let h = 5381;
+  for (let i = 0; i < id.length; i++) h = (h * 33) ^ id.charCodeAt(i);
+  return h >>> 0;
+}
+
+function Pinboard({
+  moments,
+  mine,
+  freshId,
+  register,
+}: {
+  moments: Moment[];
+  mine: string[];
+  freshId: string | null;
+  register: (id: string, el: HTMLDivElement | null) => void;
+}) {
+  const columns = [moments.filter((_, i) => i % 2 === 0), moments.filter((_, i) => i % 2 === 1)];
+  return (
+    <div className="flex items-start gap-2.5 pt-2">
+      {columns.map((col, c) => (
+        <div key={c} className={`flex min-w-0 flex-1 flex-col gap-3.5 ${c === 1 ? "pt-5" : ""}`}>
+          {col.map((m) => (
+            <div
+              key={m.id}
+              ref={(el) => register(m.id, el)}
+            >
+              <Note m={m} own={mine.includes(m.id)} fresh={m.id === freshId} />
+            </div>
+          ))}
+        </div>
       ))}
     </div>
+  );
+}
+
+function Note({ m, own, fresh }: { m: Moment; own: boolean; fresh: boolean }) {
+  const h = hashId(m.id);
+  const color = own ? OWN : COLORS[h % COLORS.length];
+  const shape = SHAPES[(h >>> 3) % SHAPES.length];
+  const tilt = TILTS[(h >>> 6) % TILTS.length];
+
+  return (
+    <article
+      className={`relative flex flex-col gap-2.5 px-3.5 pt-5 pb-3.5 ${
+        fresh ? "motion-safe:animate-[minga-pin-drop_750ms_cubic-bezier(0.2,0.9,0.3,1)_both]" : ""
+      }`}
+      style={{ background: color.bg, borderRadius: shape, transform: `rotate(${tilt}deg)`, "--tilt": `${tilt}deg` } as CSSProperties}
+    >
+      {/* Pinnnadel */}
+      <span
+        aria-hidden="true"
+        className={`absolute -top-1.5 left-1/2 size-4 rounded-full ${fresh ? "motion-safe:animate-[minga-pin-pop_900ms_ease-out_both]" : ""}`}
+        style={{
+          background: color.pin,
+          transform: "translateX(-50%)",
+          boxShadow: "0 3px 4px rgba(21,22,26,0.3), inset -3px -3px 0 rgba(0,0,0,0.18)",
+        }}
+      />
+      {own && (
+        <span className="self-start rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: color.pin }}>
+          Dein Moment
+        </span>
+      )}
+      {m.image_path && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={imageUrl(m.image_path)} alt="" className="max-h-40 w-full rounded-xl object-cover" />
+      )}
+      <p className="font-display text-base leading-snug font-semibold">„{m.text}“</p>
+      <div className="flex items-center gap-1.5 text-xs" style={{ color: color.fg }}>
+        <AuthorAvatar name={m.author_name} avatar={m.author_avatar} size={22} />
+        <span className="min-w-0 truncate">
+          <strong className="text-[#15161A]">{m.author_name ?? "Anonym"}</strong> · {districtShort(m.district_id)}
+        </span>
+      </div>
+      <span className="-mt-1.5 text-[11px]" style={{ color: color.fg }}>
+        {timeAgo(m.created_at)}
+      </span>
+    </article>
   );
 }

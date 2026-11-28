@@ -6,7 +6,7 @@ import type { News } from "@/lib/types";
 import { timeAgo } from "@/lib/utils";
 import { markDone } from "./daily-progress";
 import { IconChevronLeft, IconChevronRight, IconExternal, IconShare } from "./icons";
-import { NewsImage } from "./news-image";
+import { NewsImage, NewsPhotoCredit } from "./news-image";
 
 /** Vollbild-Artikel; links/rechts wischen = vorherige/nächste Nachricht */
 export function ArticleViewer({
@@ -106,41 +106,32 @@ export function ArticleViewer({
           const c = CATEGORY[a.category];
           return (
             <article key={a.id} className="flex h-full flex-col overflow-y-auto bg-white" style={{ width: w, flex: `0 0 ${w}px` }}>
-              <div className="relative h-[360px] shrink-0">
+              <div className="relative h-[400px] shrink-0">
                 <NewsImage news={a} iconSize={96} className="absolute inset-0" />
-                <div className="absolute inset-x-0 bottom-0 flex flex-col items-start gap-3 bg-gradient-to-t from-[rgba(10,12,16,0.78)] to-transparent px-[22px] pt-16 pb-11">
-                  <span className="rounded-full px-3 py-[5px] text-[13px] font-bold text-white" style={{ background: c.color }}>
+                <div className="absolute inset-x-0 bottom-0 flex flex-col items-start gap-2.5 bg-gradient-to-t from-[rgba(10,12,16,0.88)] to-transparent px-5 pt-24 pb-11">
+                  <span className="rounded-full px-[11px] py-[5px] text-xs font-bold text-white" style={{ background: c.color }}>
                     {a.category}
                   </span>
-                  <h1 className="font-display text-[26px] leading-tight font-extrabold text-white">{a.title}</h1>
+                  <h1 className="font-display text-[28px] leading-tight font-extrabold text-white">{a.title}</h1>
+                  <span className="text-[13px] text-[#E8EAEE]">{timeAgo(a.published_at)}</span>
                 </div>
               </div>
-              <div className="relative -mt-6 flex flex-col gap-4 rounded-t-3xl bg-white px-[22px] pt-[22px] pb-[110px]">
+              <div className="relative -mt-7 flex flex-col gap-4 rounded-t-[28px] bg-white px-5 pt-[22px] pb-[150px]">
                 <div className="flex items-center gap-3">
                   <div
-                    className="flex size-11 shrink-0 items-center justify-center rounded-full text-sm font-extrabold"
-                    style={{ background: c.tint, color: c.color }}
+                    className="flex size-[42px] shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold"
+                    style={{ background: c.tint, color: c.dark }}
                   >
                     {sourceInitials(a.source)}
                   </div>
-                  <div className="flex-1">
-                    <div className="text-base font-bold">{a.source}</div>
-                    <div className="text-[13px] text-[#555B66]">{timeAgo(a.published_at)}</div>
-                  </div>
-                  {a.source_url && (
-                    <a
-                      href={a.source_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-bold text-white"
-                      style={{ background: c.color }}
-                    >
-                      Original <IconExternal />
-                    </a>
-                  )}
+                  <div className="text-base font-bold">{a.source}</div>
                 </div>
-                <p className="text-[17px] leading-relaxed font-semibold">{a.summary}</p>
+                <div className="flex flex-col gap-1.5 rounded-[18px] bg-[#FFF6D6] px-4 py-3.5">
+                  <span className="text-xs font-bold tracking-[0.04em] text-[#7A5A00] uppercase">Kurz gesagt</span>
+                  <p className="text-[15px] leading-normal">{a.summary}</p>
+                </div>
                 {a.body && <p className="text-base leading-relaxed text-[#3A3F48]">{a.body}</p>}
+                <NewsPhotoCredit news={a} />
               </div>
             </article>
           );
@@ -164,32 +155,32 @@ export function ArticleViewer({
         </button>
       </div>
 
-      <div className="absolute inset-x-4 bottom-[22px] flex items-center justify-between rounded-full bg-[#15161A] p-1.5 text-white">
+      <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 border-t border-[#E1E5EB] bg-white px-4 pt-3 pb-[max(22px,env(safe-area-inset-bottom))]">
         <button
           onClick={() => go(idx - 1)}
+          disabled={idx === 0}
           aria-label="Vorherige Nachricht"
-          className="flex size-11 items-center justify-center rounded-full"
-          style={{ background: idx > 0 ? "#2C2F36" : "transparent" }}
+          className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#F3F5F8] disabled:opacity-35"
         >
           <IconChevronLeft size={20} />
         </button>
-        <div className="flex flex-col items-center gap-1.5">
-          <div className="flex gap-1.5">
-            {items.map((n, i) => (
-              <span
-                key={n.id}
-                className="block h-1.5 rounded-full transition-all"
-                style={{ width: i === idx ? 18 : 6, background: i === idx ? "#FFC81E" : "#5A5F68" }}
-              />
-            ))}
-          </div>
-          <span className="text-xs text-[#C9CDD4]">Wischen für die nächste Nachricht</span>
-        </div>
+        {items[idx]?.source_url ? (
+          <a
+            href={items[idx].source_url!}
+            target="_blank"
+            rel="noreferrer"
+            className="flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-full bg-[#FFC81E] text-[17px] font-bold text-[#15161A]"
+          >
+            Ganze Meldung lesen <IconExternal size={16} />
+          </a>
+        ) : (
+          <span className="flex-1 text-center text-[13px] text-[#555B66]">Wischen für die nächste Nachricht</span>
+        )}
         <button
           onClick={() => go(idx + 1)}
+          disabled={idx === count - 1}
           aria-label="Nächste Nachricht"
-          className="flex size-11 items-center justify-center rounded-full"
-          style={{ background: idx < count - 1 ? "#2C2F36" : "transparent" }}
+          className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#F3F5F8] disabled:opacity-35"
         >
           <IconChevronRight size={20} strokeWidth={2.2} />
         </button>

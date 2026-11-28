@@ -170,7 +170,7 @@ export function OnboardingTour() {
 
   if (phase === "off" || !frame) return null;
 
-  const ring = `@keyframes minga-ring{0%{transform:scale(1);opacity:.95}100%{transform:scale(1.3);opacity:0}}`;
+  const ring = `@keyframes minga-tour-ring{0%{transform:scale(1);opacity:.95}100%{transform:scale(1.3);opacity:0}}`;
   const bubbleW = Math.min(frame.w - 32, 400);
   const bubbleX = frame.x + (frame.w - bubbleW) / 2;
 
@@ -281,7 +281,7 @@ export function OnboardingTour() {
       />
       <div
         aria-hidden="true"
-        className="absolute border-[3px] border-[#FFC81E] motion-safe:animate-[minga-ring_1.6s_ease-out_infinite]"
+        className="absolute border-[3px] border-[#FFC81E] motion-safe:animate-[minga-tour-ring_1.6s_ease-out_infinite]"
         style={{ left: spot.left - 4, top: spot.top - 4, width: spot.width + 8, height: spot.height + 8, borderRadius: spot.borderRadius + 4 }}
       />
 
