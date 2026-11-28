@@ -167,6 +167,12 @@ export default function ProfilPage() {
         )}
       </section>
 
+      {profile.is_admin && (
+        <Link href="/admin" className="flex min-h-[52px] items-center justify-center rounded-2xl bg-[#15161A] text-base font-semibold text-white">
+          Admin-Dashboard
+        </Link>
+      )}
+
       <button onClick={logout} className="min-h-[52px] rounded-2xl border border-[#D5DAE1] bg-white text-base font-semibold">
         Abmelden
       </button>

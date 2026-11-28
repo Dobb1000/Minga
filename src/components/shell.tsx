@@ -27,6 +27,9 @@ export function Shell({ children }: { children: ReactNode }) {
   const { session, profile } = useAuth();
   const fullscreen = FULLSCREEN.some((p) => pathname.startsWith(p));
 
+  // Admin-Dashboard: volle Breite, ohne App-Rahmen
+  if (pathname.startsWith("/admin")) return <>{children}</>;
+
   return (
     <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-[#F3F5F8] sm:my-4 sm:h-[calc(100dvh-2rem)] sm:max-h-[900px] sm:rounded-[40px] sm:shadow-2xl">
       {fullscreen ? (

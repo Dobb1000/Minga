@@ -108,6 +108,9 @@ export default function MomentPage() {
           console.error("[moderate-post]", fnErr ?? data);
           throw new Error("Die KI-Prüfung ist gerade nicht erreichbar. Dein Moment wartet noch auf Freigabe – versuch's gleich nochmal.");
         }
+        // Debug: hat wirklich die KI geprüft? (F12 → Konsole)
+        if (data.checked_by === "ai") console.info("[moderate-post] von der KI geprüft:", data.status);
+        else console.warn("[moderate-post] KI NICHT erreicht – Fallback:", data.error);
         status = { status: data.status, moderation_reason: data.reason ?? null };
       }
       if (status?.status !== "approved" && status?.status !== "rejected") {

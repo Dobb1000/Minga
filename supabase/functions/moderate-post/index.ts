@@ -32,7 +32,7 @@ Fotos, die fremde Personen erkennbar bloßstellen.
 Antworte AUSSCHLIESSLICH mit JSON, ohne Markdown:
 {"approved": boolean, "reason": "ein kurzer, freundlicher Satz auf Deutsch, du-Form"}`
 
-type Verdict = { approved: boolean; reason: string }
+type Verdict = { approved: boolean; reason: string; checkedBy: "ai" | "fallback"; error?: string }
 
 function toBase64(bytes: Uint8Array) {
   let bin = ""
@@ -41,7 +41,7 @@ function toBase64(bytes: Uint8Array) {
 }
 
 async function moderate(text: string, image: Blob | null): Promise<Verdict> {
-  if (!API_KEY) return { approved: true, reason: "" } // kein Key → durchlassen
+  if (!API_KEY) return { approved: true, reason: "", checkedBy: "fallback", error: "ANTHROPIC_API_KEY fehlt" }
 
   const content: unknown[] = []
   if (image) {
@@ -64,7 +64,7 @@ async function moderate(text: string, image: Blob | null): Promise<Verdict> {
   const match = out.match(/\{[\s\S]*\}/)
   if (!match) throw new Error(`Keine JSON-Antwort: ${out}`)
   const parsed = JSON.parse(match[0])
-  return { approved: Boolean(parsed.approved), reason: String(parsed.reason ?? "") }
+  return { approved: Boolean(parsed.approved), reason: String(parsed.reason ?? ""), checkedBy: "ai" }
 }
 
 Deno.serve(async (req) => {
@@ -93,9 +93,10 @@ Deno.serve(async (req) => {
       verdict = await moderate(m.text, image)
     } catch (e) {
       console.error("Moderation fehlgeschlagen:", e)
+      const error = String(e).slice(0, 500)
       verdict = FAIL_OPEN
-        ? { approved: true, reason: "" }
-        : { approved: false, reason: "Die Prüfung ist gerade nicht erreichbar, versuch's gleich nochmal." }
+        ? { approved: true, reason: "", checkedBy: "fallback", error }
+        : { approved: false, reason: "Die Prüfung ist gerade nicht erreichbar, versuch's gleich nochmal.", checkedBy: "fallback", error }
     }
 
     if (!verdict.approved) {
@@ -103,7 +104,7 @@ Deno.serve(async (req) => {
       if (m.image_path) await admin.storage.from("posts").remove([m.image_path])
       const { error: delErr } = await admin.from("moments").delete().eq("id", m.id)
       if (delErr) throw delErr
-      return json({ status: "rejected", reason: verdict.reason })
+      return json({ status: "rejected", reason: verdict.reason, checked_by: verdict.checkedBy, error: verdict.error })
     }
 
     const { error: updErr } = await admin
@@ -112,7 +113,7 @@ Deno.serve(async (req) => {
       .eq("id", m.id)
     if (updErr) throw updErr
 
-    return json({ status: "approved", reason: verdict.reason })
+    return json({ status: "approved", reason: verdict.reason, checked_by: verdict.checkedBy, error: verdict.error })
   } catch (e) {
     console.error(e)
     return json({ error: String(e) }, 500)

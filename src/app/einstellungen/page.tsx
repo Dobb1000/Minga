@@ -59,6 +59,7 @@ export default function EinstellungenPage() {
   }
 
   async function deleteAccount() {
+    if (profile?.avatar_path) await getSupabase().storage.from("avatars").remove([profile.avatar_path]);
     const { error } = await getSupabase().rpc("delete_my_account");
     if (error) return setNotice(error.message);
     await signOut();

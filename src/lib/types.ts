@@ -57,6 +57,7 @@ export type Profile = {
   notify_moments: boolean;
   share_anon: boolean;
   use_location: boolean;
+  is_admin?: boolean;
   created_at: string;
 };
 
