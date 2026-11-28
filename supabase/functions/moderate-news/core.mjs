@@ -74,6 +74,7 @@ Freigegeben wird erst ab 6.
 <concerns>
 Liste nur Gründe, die zur Ablehnung führen – bei Freigabe bleibt concerns leer:
 - "negativ": Grundton negativ oder belastend – Verbrechen, Gewalt, Unfälle, Tod, Krankheit, Katastrophen, Krieg, Terror, Streit, Skandale, Streiks, Entlassungen, Insolvenzen, Preis- und Mietsteigerungen, Kürzungen, Warnungen, Ängste – auch wenn freundlich formuliert
+- "negativ" gilt auch für ernste und traurige Themen, selbst wenn sie würdevoll oder konstruktiv berichtet werden: Gedenken und Gedenkstätten, Opfer, NS-Zeit, Holocaust, Krieg und Vertreibung, Anschläge, Trauerfeiern, Jahrestage von Unglücken. Diese Themen sind wichtig, passen aber nicht in eine Gute-Laune-App – Score höchstens 4.
 - "politik": Wahlkampf, Parteiwerbung, Polemik, Angriffe auf oder einseitiges Lob für Parteien, Politikerinnen oder politische Lager, Umfragen, politische Kontroversen
 - "werbung": Werbung für Produkte oder Firmen, Rabatte, Gewinnspiele, Verkauf, Affiliate-Links
 - "reisserisch": Clickbait, Übertreibung, Panikmache, Sensationslust

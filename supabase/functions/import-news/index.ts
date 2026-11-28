@@ -47,7 +47,8 @@ const PICK_PROMPT = `Du suchst für „minga.“, eine App mit ausschließlich g
 ${POLICY}
 Wähle höchstens 6 Artikel, die (1) einen klaren München-Bezug haben, (2) positiv, ermutigend oder konstruktiv sind
 (Erfolge, Eröffnungen, Feste, Hilfsaktionen, Forschung, Natur, Verbesserungen) und (3) aktuell wirken.
-Nicht: Unfälle, Verbrechen, Streit, Politikstreit, Wahlkampf, Todesfälle, Werbung, Stellenanzeigen, Veranstaltungshinweise ohne Nachricht.
+Nicht: Unfälle, Verbrechen, Streit, Politikstreit, Wahlkampf, Todesfälle, Werbung, Stellenanzeigen, Veranstaltungshinweise ohne Nachricht –
+und keine ernsten oder traurigen Themen, auch wenn würdevoll berichtet: Gedenken, Opfer, NS-Zeit, Holocaust, Krieg, Anschläge, Trauer.
 Gib nur Links zurück, die in der Seite in eckigen Klammern stehen – unverändert.`
 
 const PICK_SCHEMA = {
@@ -60,6 +61,7 @@ const PICK_SCHEMA = {
 const WRITE_PROMPT = `Du schreibst für „minga.“, eine App mit guten Nachrichten aus München, aus einem Artikel eine kurze News.
 ${POLICY}
 - suitable: true nur, wenn der Artikel eine echte, positive oder konstruktive Nachricht mit München-Bezug ist.
+  false bei ernsten oder traurigen Themen, auch wenn würdevoll berichtet (Gedenken, Opfer, NS-Zeit, Krieg, Anschläge, Trauer).
 - category: Wissenschaft, Politik (Stadt/Verwaltung, sachlich), Kultur (inkl. Gesellschaft, Tiere, Freizeit) oder Sport.
 - title: max. 70 Zeichen, sachlich-freundlich, kein Clickbait.
 - summary: genau 2 kurze Sätze, du-Form erlaubt, was passiert ist und warum es gut ist.
@@ -207,7 +209,13 @@ Deno.serve(async (req) => {
       ? await admin.from("news").select("source_url").in("source_url", urls)
       : { data: [] as { source_url: string }[] }
     const knownSet = new Set((known ?? []).map((k) => k.source_url))
-    const fresh = found.filter((f, i) => !knownSet.has(f.url) && found.findIndex((g) => g.url === f.url) === i).slice(0, MAX_NEW)
+    const unique = found.filter((f, i) => !knownSet.has(f.url) && found.findIndex((g) => g.url === f.url) === i)
+    // Quellen abwechselnd nehmen (AZ, Stadt, TUM, LMU, AZ, …), damit jede drankommt
+    const bySource = SOURCES.map((s) => unique.filter((f) => f.src === s))
+    const fresh: typeof unique = []
+    for (let i = 0; fresh.length < MAX_NEW && bySource.some((l) => l.length > i); i++) {
+      for (const list of bySource) if (list[i] && fresh.length < MAX_NEW) fresh.push(list[i])
+    }
 
     const results = await Promise.allSettled(fresh.map((f) => importArticle(f.url, f.src)))
     const done = results.map((r, i) => (r.status === "fulfilled" ? r.value : { url: fresh[i].url, status: "fehler", error: String(r.reason).slice(0, 120) }))
