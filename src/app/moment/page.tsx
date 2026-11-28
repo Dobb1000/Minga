@@ -500,11 +500,21 @@ function LikeButton({ m, color }: { m: Moment; color: string }) {
   }, [m.id]);
 
   const like = async () => {
-    if (liked) return;
-    setLiked(true);
-    setCount((c) => c + 1);
-    localStorage.setItem(`minga.heart.${m.id}`, "1");
-    const { data } = await getSupabase().rpc("heart_moment", { p_id: m.id });
+    const next = !liked;
+    const key = `minga.heart.${m.id}`;
+    setLiked(next);
+    setCount((c) => Math.max(0, c + (next ? 1 : -1)));
+    if (next) localStorage.setItem(key, "1");
+    else localStorage.removeItem(key);
+    const { data, error } = await getSupabase().rpc(next ? "heart_moment" : "unheart_moment", { p_id: m.id });
+    if (error) {
+      // zurückrollen, wenn der Server nicht mitmacht
+      setLiked(!next);
+      setCount((c) => Math.max(0, c + (next ? -1 : 1)));
+      if (next) localStorage.removeItem(key);
+      else localStorage.setItem(key, "1");
+      return;
+    }
     if (typeof data === "number") setCount(data);
   };
 
@@ -512,7 +522,7 @@ function LikeButton({ m, color }: { m: Moment; color: string }) {
     <button
       onClick={like}
       aria-pressed={liked}
-      aria-label={liked ? `Gefällt dir, ${count} Likes` : `Gefällt mir, ${count} Likes`}
+      aria-label={liked ? `Like zurücknehmen, ${count} Likes` : `Gefällt mir, ${count} Likes`}
       className="-mr-1.5 -mb-1.5 flex min-h-9 items-center gap-1 rounded-full bg-white/70 px-2.5 text-xs font-bold transition-transform active:scale-90"
       style={{ color }}
     >

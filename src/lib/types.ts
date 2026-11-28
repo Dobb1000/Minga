@@ -9,6 +9,7 @@ export type News = {
   source: string;
   source_url: string | null;
   image_url: string | null;
+  district_id?: number | null;
   published_at: string;
 };
 

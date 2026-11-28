@@ -85,7 +85,9 @@ export default function StartPage() {
                 {n.category}
               </span>
             </span>
-            <span className="line-clamp-2 h-[54px] px-3 pt-2.5 text-sm leading-snug font-bold">{n.title}</span>
+            <span className="px-3 pt-2.5 pb-3">
+              <span className="line-clamp-3 text-sm leading-snug font-bold">{n.title}</span>
+            </span>
           </Link>
         ))}
         {!news && [0, 1, 2].map((i) => <div key={i} className="h-[158px] w-[156px] shrink-0 animate-pulse rounded-[20px] bg-white" />)}
