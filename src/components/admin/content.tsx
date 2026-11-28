@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { DISTRICTS, districtShort } from "@/lib/districts";
 import { getSupabase } from "@/lib/supabase/client";
 import { CATEGORY } from "@/lib/theme";
@@ -143,15 +143,15 @@ function NewsAdmin({ notify }: { notify: Notify }) {
     load();
   }
 
-  async function checkAll() {
-    const total = items.filter((n) => n.checked_by !== "admin").length;
+  async function checkAll(scope: "all" | "pending" = "all") {
+    const total = items.filter((n) => (scope === "pending" ? n.status === "pending" : n.checked_by !== "admin")).length;
     let since: string | undefined;
     let done = 0;
     const sum = { approved: 0, rejected: 0, failed: 0 };
     setProgress(`KI prüft … 0/${total}`);
     try {
       for (let round = 0; round < 30; round++) {
-        const res = await checkNews({ scope: "all", since });
+        const res = await checkNews({ scope, since });
         since = res.since;
         done += res.checked;
         sum.approved += res.approved;
@@ -170,6 +170,17 @@ function NewsAdmin({ notify }: { notify: Notify }) {
     setProgress(null);
     load();
   }
+
+  // Wartende, noch nie geprüfte News (z. B. per SQL eingefügt) beim Öffnen automatisch prüfen lassen
+  const autoChecked = useRef(false);
+  useEffect(() => {
+    if (autoChecked.current || progress) return;
+    if (items.some((n) => n.status === "pending" && !n.checked_at)) {
+      autoChecked.current = true;
+      checkAll("pending");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, progress]);
 
   async function decide(id: string, status: "approved" | "rejected") {
     const { error } = await getSupabase()
@@ -224,7 +235,7 @@ function NewsAdmin({ notify }: { notify: Notify }) {
       <Panel
         title={`Nachrichten (${items.length})`}
         action={
-          <Btn variant="dark" onClick={checkAll} disabled={!!progress || !items.length}>
+          <Btn variant="dark" onClick={() => checkAll("all")} disabled={!!progress || !items.length}>
             {progress ?? "✨ Alle News von der KI prüfen"}
           </Btn>
         }
