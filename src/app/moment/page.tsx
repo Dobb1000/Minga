@@ -422,48 +422,105 @@ function Pinboard({
   freshId: string | null;
   register: (id: string, el: HTMLDivElement | null) => void;
 }) {
-  const columns = [moments.filter((_, i) => i % 2 === 0), moments.filter((_, i) => i % 2 === 1)];
+  // Lange Momente werden quer über die ganze Pinnwand gesteckt,
+  // die kurzen dazwischen laufen weiter in zwei Spalten.
+  // Damit neben einem einzelnen kurzen Zettel keine Lücke bleibt,
+  // wartet ein langer Moment, bis die Spalten wieder gleich voll sind.
+  const blocks: ({ wide: Moment } | { cols: [Moment[], Moment[]] })[] = [];
+  let pending: Moment[] = [];
+  let count = 0;
+  const flush = () => {
+    pending.forEach((w) => blocks.push({ wide: w }));
+    pending = [];
+  };
+  for (const m of moments) {
+    if (isWide(m)) {
+      if (count % 2 === 0) {
+        blocks.push({ wide: m });
+        count = 0;
+      } else pending.push(m);
+      continue;
+    }
+    const last = blocks[blocks.length - 1];
+    if (last && "cols" in last && count % 2 === 1) last.cols[1].push(m);
+    else if (last && "cols" in last) last.cols[0].push(m);
+    else blocks.push({ cols: [[m], []] });
+    count++;
+    if (count % 2 === 0) flush();
+  }
+  flush();
+  const note = (m: Moment, wide = false) => (
+    <div key={m.id} ref={(el) => register(m.id, el)}>
+      <Note m={m} own={mine.includes(m.id)} fresh={m.id === freshId} wide={wide} />
+    </div>
+  );
   return (
-    <div className="flex items-start gap-2.5 pt-2">
-      {columns.map((col, c) => (
-        <div key={c} className={`flex min-w-0 flex-1 flex-col gap-3.5 ${c === 1 ? "pt-5" : ""}`}>
-          {col.map((m) => (
-            <div
-              key={m.id}
-              ref={(el) => register(m.id, el)}
-            >
-              <Note m={m} own={mine.includes(m.id)} fresh={m.id === freshId} />
-            </div>
-          ))}
-        </div>
-      ))}
+    <div className="flex flex-col gap-4 pt-2">
+      {blocks.map((b, i) =>
+        "wide" in b ? (
+          <div key={b.wide.id} className="px-1">
+            {note(b.wide, true)}
+          </div>
+        ) : (
+          <div key={`c${i}`} className="flex items-start gap-2.5">
+            {b.cols.map((col, c) => (
+              <div key={c} className={`flex min-w-0 flex-1 flex-col gap-3.5 ${c === 1 ? "pt-5" : ""}`}>
+                {col.map((m) => note(m))}
+              </div>
+            ))}
+          </div>
+        ),
+      )}
     </div>
   );
 }
 
-function Note({ m, own, fresh }: { m: Moment; own: boolean; fresh: boolean }) {
+/** Ab dieser Länge passt ein Moment nicht mehr gut in eine halbe Spalte */
+const WIDE_FROM = 110;
+function isWide(m: Moment) {
+  return m.text.length > WIDE_FROM;
+}
+
+function Note({ m, own, fresh, wide = false }: { m: Moment; own: boolean; fresh: boolean; wide?: boolean }) {
   const h = hashId(m.id);
   const color = own ? OWN : COLORS[h % COLORS.length];
-  const shape = SHAPES[(h >>> 3) % SHAPES.length];
-  const tilt = TILTS[(h >>> 6) % TILTS.length];
+  const shape = wide ? "8px 22px 8px 22px" : SHAPES[(h >>> 3) % SHAPES.length];
+  // quer angesteckt: weniger schief, sonst kippt der breite Zettel optisch weg
+  const tilt = wide ? TILTS[(h >>> 6) % TILTS.length] * 0.45 : TILTS[(h >>> 6) % TILTS.length];
+  const pinStyle = (extra: CSSProperties): CSSProperties => ({
+    background: color.pin,
+    boxShadow: "0 3px 4px rgba(21,22,26,0.3), inset -3px -3px 0 rgba(0,0,0,0.18)",
+    ...extra,
+  });
 
   return (
     <article
-      className={`light-surface relative flex flex-col gap-2.5 px-3.5 pt-5 pb-3.5 ${
+      className={`light-surface relative flex flex-col gap-2.5 pt-5 pb-3.5 ${wide ? "px-5" : "px-3.5"} ${
         fresh ? "motion-safe:animate-[minga-pin-drop_750ms_cubic-bezier(0.2,0.9,0.3,1)_both]" : ""
       }`}
       style={{ background: color.bg, borderRadius: shape, transform: `rotate(${tilt}deg)`, "--tilt": `${tilt}deg` } as CSSProperties}
     >
-      {/* Pinnnadel */}
-      <span
-        aria-hidden="true"
-        className={`absolute -top-1.5 left-1/2 size-4 rounded-full ${fresh ? "motion-safe:animate-[minga-pin-pop_900ms_ease-out_both]" : ""}`}
-        style={{
-          background: color.pin,
-          transform: "translateX(-50%)",
-          boxShadow: "0 3px 4px rgba(21,22,26,0.3), inset -3px -3px 0 rgba(0,0,0,0.18)",
-        }}
-      />
+      {/* Pinnnadel – breite Zettel bekommen zwei, links und rechts */}
+      {wide ? (
+        <>
+          <span
+            aria-hidden="true"
+            className={`absolute -top-1.5 left-5 size-4 rounded-full ${fresh ? "motion-safe:animate-[minga-pin-pop_900ms_ease-out_both]" : ""}`}
+            style={pinStyle({ transform: "translateX(-50%)" })}
+          />
+          <span
+            aria-hidden="true"
+            className={`absolute -top-1.5 right-5 size-4 rounded-full ${fresh ? "motion-safe:animate-[minga-pin-pop_1050ms_ease-out_both]" : ""}`}
+            style={pinStyle({ transform: "translateX(50%)" })}
+          />
+        </>
+      ) : (
+        <span
+          aria-hidden="true"
+          className={`absolute -top-1.5 left-1/2 size-4 rounded-full ${fresh ? "motion-safe:animate-[minga-pin-pop_900ms_ease-out_both]" : ""}`}
+          style={pinStyle({ transform: "translateX(-50%)" })}
+        />
+      )}
       {own && (
         <span className="self-start rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: color.pin }}>
           Dein Moment

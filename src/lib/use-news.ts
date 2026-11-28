@@ -13,7 +13,7 @@ export function useNews() {
       .from("news")
       .select("*")
       .order("published_at", { ascending: false })
-      .limit(20)
+      .limit(40)
       .then(({ data }) => {
         cache = (data as News[]) ?? [];
         setNews(cache);

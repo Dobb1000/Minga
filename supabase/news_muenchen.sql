@@ -1,4 +1,4 @@
--- Echte gute Nachrichten aus München (Stand 28.11.2026) – Abendzeitung „Das ist gut“, TUM, LMU, Stadt München
+-- Echte gute Nachrichten aus München (Stand 28.11.2026) – Abendzeitung „Das ist gut“, TUM, LMU, Stadt München (SZ/Tagesschau/BR waren für mich nicht abrufbar)
 -- Ausführen: Supabase Dashboard → SQL Editor → einfügen → Run
 -- Doppelt ausführen ist ok: schon vorhandene Titel werden übersprungen.
 -- Optional vorher die Platzhalter aus seed.sql entfernen:
@@ -96,6 +96,41 @@ from (values
 ('Politik', 'Hep Monatzeder ist jetzt Ehrenbürger',
  'Der frühere Bürgermeister Hep Monatzeder hat die höchste Auszeichnung der Stadt bekommen. Er hat sich lange fürs Radfahren und für Münchens Partnerstadt Harare eingesetzt.',
  'Oberbürgermeister Dominik Krause hat Monatzeder im Rathaus das Ehrenbürgerrecht überreicht. In seiner Amtszeit stieg der Anteil des Radverkehrs in München deutlich, heute liegt er bei über 20 Prozent. Die Städtepartnerschaft mit Harare feiert 2026 ihr 30-jähriges Bestehen.',
- 'Landeshauptstadt München', 'https://stadt.muenchen.de/news/hep-monatzeder-wird-muenchner-ehrenbuerger.html', null, '2026-11-19 10:00+01')
+ 'Landeshauptstadt München', 'https://stadt.muenchen.de/news/hep-monatzeder-wird-muenchner-ehrenbuerger.html', null, '2026-11-19 10:00+01'),
+
+('Wissenschaft', 'LMU startet neuen Forschungsverbund fürs Herz',
+ 'Die Deutsche Forschungsgemeinschaft fördert an der LMU einen neuen Sonderforschungsbereich. Er untersucht, wie Entzündungen rund um Blutgefäße Herz-Kreislauf-Erkrankungen beeinflussen.',
+ 'Herz-Kreislauf-Erkrankungen gehören zu den häufigsten Krankheiten überhaupt. Das neue Team unter Leitung der LMU schaut sich einen Bereich an, der bisher kaum erforscht ist: das Zusammenspiel von Gefäßen und Immunsystem. Die Erkenntnisse könnten helfen, solche Krankheiten künftig besser zu verstehen und zu behandeln.',
+ 'LMU München', 'https://www.lmu.de/de/newsroom/newsuebersicht/news/erfolg-fuer-die-lmu-neuer-sonderforschungsbereich-bewilligt-d02920dc.html', null, '2026-11-26 10:00+01'),
+
+('Kultur', 'Terra X mit Münchner Handschrift',
+ 'Die neue Terra-X-Staffel „Die Geschichte der Deutschen“ kommt beim Publikum super an. Die ersten Folgen wurden von Forschenden der LMU fachlich beraten.',
+ 'Die Reise beginnt vor rund 40.000 Jahren: Archäologie und Genforschung zeigen, wie Menschen nach der Eiszeit das heutige Deutschland besiedelt haben. Beraten hat unter anderem LMU-Archäologe Prof. Philipp Stockhammer. So landet Münchner Forschung direkt im Wohnzimmer.',
+ 'LMU München', 'https://www.kw.lmu.de/de/aktuelles/newsuebersicht/news/geschichte-zum-einschalten-lmu-forschung-bei-terra-x-91fb3d3d.html', null, '2026-11-11 10:00+01'),
+
+('Wissenschaft', 'Ein Baustein für vernetzte Quantencomputer',
+ 'Forschende der LMU und des Max-Planck-Instituts für Quantenoptik haben eine neue Plattform für Quantennetzwerke gebaut. Sie vereint Funktionen, die bisher nur getrennt möglich waren.',
+ 'Quantencomputer sollen eines Tages Probleme lösen, an denen heutige Rechner scheitern. Damit mehrere von ihnen zusammenarbeiten können, müssen sie über Licht miteinander verbunden werden. Das Münchner Team ist diesem Ziel jetzt einen Schritt näher gekommen.',
+ 'LMU München, Fakultät für Physik', 'https://www.physik.lmu.de/de/', null, '2026-11-13 10:00+01'),
+
+('Kultur', 'Gerhard Polt fragt: Was ist Humor?',
+ 'Der Kabarettist Gerhard Polt war Gast der President''s Lecture an der LMU. Sein Thema: „Humor ist …?“',
+ 'In der Vortragsreihe des LMU-Präsidenten sprechen bekannte Persönlichkeiten über das, was sie bewegt. Diesmal war Gerhard Polt eingeladen, einer der bekanntesten bayerischen Kabarettisten. Eine schöne Gelegenheit, Uni und Stadt zusammenzubringen.',
+ 'LMU München', 'https://www.lmu.de/de/newsroom/veranstaltungskalender/', null, '2026-11-26 19:00+01'),
+
+('Kultur', 'Der Christbaum am Marienplatz ist da',
+ 'Eine rund 22 Meter hohe Weißtanne steht dieses Jahr am Marienplatz. Sie kommt aus dem Landkreis München und ist das Wahrzeichen des Christkindlmarkts.',
+ 'Jedes Jahr wird für den Marienplatz ein besonders schöner Baum ausgesucht. 2026 ist es eine Weißtanne aus der Region, die mit ihren rund 22 Metern über dem Christkindlmarkt leuchtet. Ein guter Treffpunkt für einen Glühwein mit Freundinnen und Freunden.',
+ 'Landeshauptstadt München', 'https://stadt.muenchen.de/rathaus.html', 1, '2026-11-03 10:00+01'),
+
+('Politik', '380 leere Wohnungen sind wieder bewohnt',
+ 'Die Stadt hat dieses Jahr schon 380 Wohnungen aus illegalem Leerstand geholt, 150 mehr als im ganzen letzten Jahr. Oft reicht schon ein Schreiben vom Amt.',
+ 'In München ist Wohnraum knapp, deshalb darf er nicht ohne Grund leer stehen. Das Sozialreferat geht solchen Fällen nach, und meist werden die Wohnungen nach einem Hinweis wieder vermietet. Wo Eigentümer nicht reagieren, setzt die Stadt auch Zwangsgelder ein.',
+ 'Landeshauptstadt München, Rathaus Umschau', 'https://ru.muenchen.de/pdf/2026/ru-2026-11-06.pdf', null, '2026-11-06 10:00+01'),
+
+('Politik', 'Neuer Park für Neufreimann',
+ 'Am Helene-Wessel-Bogen ist die erste große Grünanlage im neuen Stadtteil Neufreimann eröffnet. Auf rund 34.000 Quadratmetern gibt es Spielplätze, Sportflächen und 245 neue Bäume.',
+ 'Auf dem früheren Gelände der Bayernkaserne gibt es jetzt Klettertürme, Rutschen, Hängematten und einen inklusiven Wasserspielplatz. Dazu kommen ein Fußballfeld, Streetball, Tischtennis und viel Wiese zum Liegen. Die Bäume spenden mit den Jahren immer mehr Schatten.',
+ 'Landeshauptstadt München', 'https://stadt.muenchen.de/news/erste-gruenanlage-fuer-neufreimann.html', 12, '2026-08-11 10:00+02')
 ) as v(category, title, summary, body, source, source_url, district_id, published_at)
 where not exists (select 1 from public.news n where n.title = v.title);
