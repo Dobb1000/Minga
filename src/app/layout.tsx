@@ -7,6 +7,7 @@ import { InstallGate } from "@/components/install-gate";
 import { Shell } from "@/components/shell";
 import { ThemeWatcher } from "@/components/theme-watcher";
 import { THEME_SCRIPT } from "@/lib/theme-mode";
+import { Splash } from "@/components/splash";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"] });
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body>
+        <Splash />
         <ThemeWatcher />
         <InstallGate>
           <AuthProvider>
