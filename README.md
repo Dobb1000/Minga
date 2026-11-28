@@ -12,7 +12,7 @@ Design & Konzept: [`Design/`](Design/) (Projektinfo, Designentscheidungen, klick
 | **Start** | Servus + Wetter, Moment des Tages (Herzen), Tageschallenge mit Viertel-Ranking, „Heute in München“, Sonnenuntergang & Radverkehr, Lächel-Index, Termine im Viertel, „Bis morgen!“ |
 | **Neues** | Karussell zum Wischen, Neueste Nachrichten, Vollbild-Artikel (links/rechts wischen) |
 | **Stadtwunder** | Sonnenbogen (live, Open-Meteo), Radverkehr (Open Data, Fallback Demo), Isar, Spielplätze, Freizeit |
-| **Moment** | Eigenen Moment (Text + Foto, anonym oder mit Name) teilen, KI-Prüfung, „KI-geprüft“-Badge |
+| **Moment** | Eigenen Moment (Text + Foto, anonym oder mit Name) teilen, Pinnwand optional nach Viertel filtern, KI-Prüfung, „KI-geprüft“-Badge |
 
 Login ist optional: Ohne Konto wählt man beim ersten Öffnen sein Viertel und kann alles nutzen (Momente: beliebig viele).
 Mit Konto (Avatar oben rechts) gibt's Profil mit Statistik, Streak, Abzeichen, „Meine Momente“ und Einstellungen.

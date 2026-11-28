@@ -6,7 +6,7 @@ import { markDone } from "@/components/daily-progress";
 import { useDistrict } from "@/components/district-provider";
 import { AuthorAvatar } from "@/components/author";
 import { IconCamera, IconHeart, IconShield } from "@/components/icons";
-import { districtShort } from "@/lib/districts";
+import { DISTRICTS, districtShort } from "@/lib/districts";
 import { getSupabase } from "@/lib/supabase/client";
 import { MOMENT_COLS, type Moment } from "@/lib/types";
 import { compressImage, imageUrl, timeAgo, todayMunich } from "@/lib/utils";
@@ -29,6 +29,7 @@ export default function MomentPage() {
   const { session, profile } = useAuth();
   const fileInput = useRef<HTMLInputElement>(null);
   const [moments, setMoments] = useState<Moment[]>([]);
+  const [districtFilter, setDistrictFilter] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -79,12 +80,12 @@ export default function MomentPage() {
 
     let active = true;
     const refreshMoments = async () => {
-      const { data, error } = await getSupabase()
+      let query = getSupabase()
         .from("moments")
         .select(MOMENT_COLS)
-        .eq("status", "approved")
-        .order("created_at", { ascending: false })
-        .limit(30);
+        .eq("status", "approved");
+      if (districtFilter !== null) query = query.eq("district_id", districtFilter);
+      const { data, error } = await query.order("created_at", { ascending: false }).limit(30);
       if (error) {
         console.error("[moments] Pinnwand konnte nicht aktualisiert werden:", error);
         return;
@@ -105,7 +106,7 @@ export default function MomentPage() {
       window.removeEventListener("focus", refreshWhenVisible);
       document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
-  }, []);
+  }, [districtFilter]);
 
   // Eigene Momente: mit Konto übers Konto, ohne Konto übers Gerät
   useEffect(() => {
@@ -217,20 +218,22 @@ export default function MomentPage() {
       prevRects.current = new Map([...noteEls.current].map(([k, el]) => [k, el.getBoundingClientRect()]));
       setFreshId(id);
       markDone("photo"); // Tagesfortschritt: Foto hochgeladen
-      setMoments((ms) => [
-        {
-          id,
-          district_id: districtId,
-          text,
-          author_name: author ? profile?.name || author : null,
-          author_avatar: author ? (profile?.avatar_path ?? null) : null,
-          image_path,
-          hearts: 0,
-          created_at: new Date().toISOString(),
-          day: todayMunich(),
-        },
-        ...ms,
-      ]);
+      if (districtFilter === null || districtFilter === districtId) {
+        setMoments((ms) => [
+          {
+            id,
+            district_id: districtId,
+            text,
+            author_name: author ? profile?.name || author : null,
+            author_avatar: author ? (profile?.avatar_path ?? null) : null,
+            image_path,
+            hearts: 0,
+            created_at: new Date().toISOString(),
+            day: todayMunich(),
+          },
+          ...ms,
+        ]);
+      }
       setDraft("");
       removePhoto();
       setPhase("done");
@@ -395,13 +398,31 @@ export default function MomentPage() {
         </div>
       )}
 
-      {moments.length > 0 && (
-        <section aria-labelledby="pinnwand-titel" className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2 px-1">
-            <h2 id="pinnwand-titel" className="font-display text-lg font-bold">
-              Pinnwand
-            </h2>
-          </div>
+      <section aria-labelledby="pinnwand-titel" className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <h2 id="pinnwand-titel" className="font-display text-lg font-bold">
+            Pinnwand
+          </h2>
+          <label className="flex min-h-10 items-center gap-2 text-sm font-semibold text-[#555B66]">
+            <span>Viertel</span>
+            <select
+              value={districtFilter ?? ""}
+              onChange={(event) => {
+                setMoments([]);
+                setDistrictFilter(event.target.value ? Number(event.target.value) : null);
+              }}
+              className="min-h-10 max-w-48 rounded-xl border border-[#C9CFD8] bg-white px-3 text-sm font-semibold text-[#15161A]"
+            >
+              <option value="">Alle Viertel</option>
+              {DISTRICTS.map((district) => (
+                <option key={district.id} value={district.id}>
+                  {district.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {moments.length > 0 ? (
           <Pinboard
             moments={moments}
             mine={mine}
@@ -411,13 +432,19 @@ export default function MomentPage() {
             deletingId={deletingId}
             onDelete={deleteMoment}
           />
-          {deleteError && (
-            <p role="alert" className="rounded-xl bg-[#FDECEC] px-3 py-2.5 text-sm text-[#8F1D1D]">
-              {deleteError}
-            </p>
-          )}
-        </section>
-      )}
+        ) : (
+          <p className="rounded-2xl bg-white px-4 py-5 text-center text-sm text-[#555B66]">
+            {districtFilter === null
+              ? "Noch keine Momente auf der Pinnwand. Teile den ersten aus deinem Viertel!"
+              : `Im Viertel ${districtShort(districtFilter)} gibt es noch keine Momente.`}
+          </p>
+        )}
+        {deleteError && (
+          <p role="alert" className="rounded-xl bg-[#FDECEC] px-3 py-2.5 text-sm text-[#8F1D1D]">
+            {deleteError}
+          </p>
+        )}
+      </section>
     </div>
   );
 }
