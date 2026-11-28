@@ -144,12 +144,16 @@ export default function MomentPage() {
     setDeletingId(id);
     setDeleteError(null);
     try {
-      const { error } = await getSupabase().functions.invoke("delete-moment", { body: { moment_id: id } });
+      const { data, error } = await getSupabase().functions.invoke<{ success: boolean; warning?: string }>("delete-moment", {
+        body: { moment_id: id },
+      });
       if (error) throw error;
+      if (!data?.success) throw new Error("Der Moment konnte nicht gelöscht werden. Bitte versuch es erneut.");
       setMoments((items) => items.filter((item) => item.id !== id));
       setMine((items) => items.filter((item) => item !== id));
       localStorage.removeItem(`minga.heart.${id}`);
       localStorage.setItem(MINE_KEY, JSON.stringify(readMine().filter((item) => item !== id)));
+      if (data.warning) setDeleteError(data.warning);
     } catch (cause) {
       setDeleteError(cause instanceof Error ? cause.message : "Der Moment konnte nicht gelöscht werden.");
     } finally {

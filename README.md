@@ -43,6 +43,14 @@ npm run dev
 - **Authentication → URL Configuration:** Site URL = Vercel-URL, Redirect URLs: `http://localhost:3000/**` und `https://<vercel-url>/**` (für „Passwort vergessen“ und Google/Apple)
 - **Google:** unter Sign In / Providers aktivieren (Client-ID/Secret aus der Google Cloud Console, Redirect-URI `https://<project-ref>.supabase.co/auth/v1/callback`).
 
+## Eigene Momente löschen
+
+Damit eingeloggte Nutzer eigene Momente löschen können, muss die Edge Function bereitgestellt sein:
+
+```bash
+npx supabase functions deploy delete-moment
+```
+
 ## KI-Filter (optional)
 
 Standardmäßig **aus**: Momente werden sofort freigegeben. Anschalten:
@@ -50,10 +58,8 @@ Standardmäßig **aus**: Momente werden sofort freigegeben. Anschalten:
 ```bash
 npx supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
 npx supabase functions deploy moderate-post
-npx supabase functions deploy delete-moment
 ```
 Beim nächsten KI-Aufruf werden auch bereits vorhandene Momente einmalig nach Schimpfwörtern durchsucht und Treffer samt Foto gelöscht.
-Eigene Momente lassen sich auf der Pinnwand löschen, wenn man eingeloggt ist.
 Im SQL-Editor aktivieren: `update public.app_settings set moderation_enabled = true;`
 
 ### News-Prüfung (`moderate-news`)

@@ -39,19 +39,26 @@ Deno.serve(async (req) => {
     if (readError) throw readError
     if (!moment) return json({ error: "Moment nicht gefunden oder gehört nicht dir." }, 404)
 
-    if (moment.image_path) {
-      const { error: imageError } = await admin.storage.from("posts").remove([moment.image_path])
-      if (imageError) throw imageError
-    }
-
-    const { error: deleteError } = await admin
+    const { data: deleted, error: deleteError } = await admin
       .from("moments")
       .delete()
       .eq("id", moment.id)
       .eq("user_id", user.id)
+      .select("id")
+      .maybeSingle()
     if (deleteError) throw deleteError
+    if (!deleted) return json({ error: "Der Moment wurde nicht gelöscht. Bitte lade die Pinnwand neu und versuch es erneut." }, 409)
 
-    return json({ success: true })
+    let warning: string | undefined
+    if (moment.image_path) {
+      const { error: imageError } = await admin.storage.from("posts").remove([moment.image_path])
+      if (imageError) {
+        console.error("[delete-moment] Moment gelöscht, Foto-Bereinigung fehlgeschlagen:", imageError)
+        warning = "Der Beitrag wurde gelöscht, sein Foto konnte aber nicht aus dem Speicher entfernt werden."
+      }
+    }
+
+    return json({ success: true, warning })
   } catch (error) {
     console.error("[delete-moment]", error)
     return json({ error: "Der Moment konnte nicht gelöscht werden. Bitte versuch es erneut." }, 500)
