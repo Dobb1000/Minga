@@ -15,9 +15,8 @@ export function DistrictPicker({ allowOnboarding = true }: { allowOnboarding?: b
       <div className="flex flex-col gap-2 px-5 pt-8 pb-4">
         {onboarding ? (
           <>
-            <div className="font-display text-[40px] leading-none font-extrabold tracking-tight">
-              minga<span className="text-[#E0A800]">.</span>
-            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.png" alt="minga." width={522} height={168} className="h-12 w-auto self-start" />
             <h1 className="font-display mt-4 text-2xl font-semibold">Servus! Wo wohnst du?</h1>
             <p className="text-[15px] text-[#555B66]">
               minga. zeigt dir das Schöne an München – bevorzugt aus deinem Viertel.

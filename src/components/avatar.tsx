@@ -26,9 +26,9 @@ export function Avatar({
         width: size,
         height: size,
         fontSize: Math.round(size * 0.35),
-        background: loggedIn ? "#FFC81E" : "#FFFFFF",
-        border: `${border}px solid #FFFFFF`,
-        boxShadow: border ? `0 0 0 2px ${loggedIn ? "#FFC81E" : "#D5DAE1"}` : undefined,
+        background: loggedIn ? "#FFC81E" : "var(--minga-card)",
+        border: `${border}px solid var(--minga-card)`,
+        boxShadow: border ? `0 0 0 2px ${loggedIn ? "#FFC81E" : "var(--minga-line)"}` : undefined,
       }}
     >
       {!loggedIn ? (

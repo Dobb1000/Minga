@@ -108,7 +108,7 @@ export default function StartPage() {
               <span
                 key={i}
                 className="flex-1 rounded-md"
-                style={{ height: `${(v / radMax) * 100}%`, background: i === arr.length - 1 ? "#1D5FBF" : "#DCE6F7" }}
+                style={{ height: `${(v / radMax) * 100}%`, background: i === arr.length - 1 ? "#1D5FBF" : "var(--minga-bar)" }}
               />
             ))}
           </span>
