@@ -13,6 +13,13 @@ import type { EventItem, Moment } from "@/lib/types";
 import { useNews } from "@/lib/use-news";
 import { useWunder } from "@/lib/use-wunder";
 import { clientId, fmt, imageUrl, todayMunich } from "@/lib/utils";
+import { DailyProgress } from "@/components/daily-progress";
+import { markDone } from "@/components/daily-progress";
+
+markDone("news");       // e.g. when an article is opened (article-viewer.tsx)
+markDone("challenge");  // when the challenge is completed
+markDone("photo");      // after a successful photo upload (moment/page.tsx)
+markDone("fact");       // when the fact of the day is opened or read
 
 const EVENT_COLORS = [
   { bg: "#F7D9E4", fg: "#8A1C47" },
@@ -51,6 +58,8 @@ export default function StartPage() {
           </div>
         )}
       </div>
+
+      <DailyProgress />
 
       <MomentOfTheDay />
       <Challenge districtId={districtId} />
