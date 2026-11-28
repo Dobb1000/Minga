@@ -6,12 +6,6 @@ export function todayMunich(offsetDays = 0) {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(d);
 }
 
-/** Streak zählt nur, wenn heute oder gestern gepostet wurde */
-export function effectiveStreak(streak: number, lastPostDate: string | null) {
-  if (!lastPostDate) return 0;
-  return lastPostDate === todayMunich() || lastPostDate === todayMunich(-1) ? streak : 0;
-}
-
 export function imageUrl(path: string) {
   return getSupabase().storage.from("posts").getPublicUrl(path).data.publicUrl;
 }
@@ -24,7 +18,20 @@ export function timeAgo(iso: string) {
   return new Date(iso).toLocaleDateString("de-DE", { day: "numeric", month: "short" });
 }
 
-/** Foto im Browser verkleinern (max. 1280px, JPEG) – spart Upload-Zeit & LLM-Tokens */
+export const fmt = (n: number) => n.toLocaleString("de-DE");
+
+/** Anonyme, zufällige Browser-ID (für Challenge-Teilnahme, ohne Login) */
+export function clientId() {
+  const KEY = "minga.client";
+  let id = localStorage.getItem(KEY);
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem(KEY, id);
+  }
+  return id;
+}
+
+/** Foto im Browser verkleinern (max. 1280px, JPEG) */
 export async function compressImage(file: File, maxSize = 1280, quality = 0.82): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, maxSize / Math.max(bitmap.width, bitmap.height));

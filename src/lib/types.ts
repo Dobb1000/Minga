@@ -1,46 +1,27 @@
-export type PostStatus = "pending" | "approved" | "rejected";
+export type Category = "Wissenschaft" | "Politik" | "Kultur" | "Sport";
 
-export type District = { id: number; name: string };
-
-export type Profile = {
+export type News = {
   id: string;
-  username: string;
+  category: Category;
+  title: string;
+  summary: string;
+  body: string | null;
+  source: string;
+  source_url: string | null;
+  image_url: string | null;
+  published_at: string;
+};
+
+export type Moment = {
+  id: string;
   district_id: number | null;
-  points: number;
-  streak: number;
-  longest_streak: number;
-  last_post_date: string | null;
+  text: string;
+  author_name: string | null;
+  image_path: string | null;
+  hearts: number;
   created_at: string;
+  day: string;
 };
-
-export type FeedPost = {
-  id: string;
-  user_id: string;
-  username: string;
-  district_id: number | null;
-  district_name: string | null;
-  image_path: string;
-  caption: string | null;
-  status: PostStatus;
-  moderation_reason: string | null;
-  positivity: number | null;
-  post_date: string;
-  created_at: string;
-  like_count: number;
-  comment_count: number;
-  liked_by_me: boolean;
-};
-
-export type Comment = {
-  id: string;
-  post_id: string;
-  user_id: string;
-  body: string;
-  created_at: string;
-  profiles: { username: string } | null;
-};
-
-export type Fact = { id: string; district_id: number | null; text: string; source: string | null };
 
 export type EventItem = {
   id: string;
@@ -49,13 +30,18 @@ export type EventItem = {
   description: string | null;
   location: string | null;
   starts_at: string;
-  url: string | null;
 };
 
-export type Reward = {
-  id: string;
-  title: string;
-  partner: string;
-  description: string | null;
-  cost_points: number;
+export type WunderData = {
+  weather: { temp: number | null; live: boolean };
+  sun: { sunrise: string; sunset: string; daylight: string; progress: number; live: boolean };
+  rad: {
+    stations: Record<string, number[]>;
+    days: string[]; // Wochentag-Kürzel
+    sunny: boolean[];
+    period: string;
+    live: boolean;
+  };
+  isar: { temps: number[]; live: boolean };
+  freizeit: { name: string; value: number; trend: number }[];
 };

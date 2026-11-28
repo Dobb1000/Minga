@@ -1,0 +1,104 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Designentscheidungen.dc.html": {
+      "h": 844,
+      "title": "Designentscheidungen",
+      "w": 760,
+      "x": 470,
+      "y": 0
+    },
+    "Main.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 40,
+      "title": "minga. – App (klickbar)",
+      "w": 390,
+      "x": 0,
+      "y": 0
+    },
+    "Screen-Artikel.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 40,
+      "title": "3 · Neues – Artikel (wischen)",
+      "w": 390,
+      "x": 940,
+      "y": 1220
+    },
+    "Screen-Moment.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 40,
+      "title": "5 · Moment des Tages",
+      "w": 390,
+      "x": 1880,
+      "y": 1220
+    },
+    "Screen-Neues.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 40,
+      "title": "2 · Neues – Übersicht",
+      "w": 390,
+      "x": 470,
+      "y": 1220
+    },
+    "Screen-Stadtwunder.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 40,
+      "title": "4 · Stadtwunder",
+      "w": 390,
+      "x": 1410,
+      "y": 1220
+    },
+    "Screen-Start.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "radius": 40,
+      "title": "1 · Start",
+      "w": 390,
+      "x": 0,
+      "y": 1220
+    },
+    "Datenquellen.dc.html": {
+      "h": 1180,
+      "title": "Datenquellen (Stadtwunder)",
+      "w": 760,
+      "x": 2350,
+      "y": 0
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-11-28T10:22:33Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {
+    "alle-screens": {
+      "kind": "title1",
+      "maxW": 2270,
+      "text": "Alle Screens",
+      "w": 240,
+      "x": 0,
+      "y": 964
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Designentscheidungen.dc.html",
+    "Screen-Start.dc.html",
+    "Screen-Neues.dc.html",
+    "Screen-Artikel.dc.html",
+    "Screen-Stadtwunder.dc.html",
+    "Screen-Moment.dc.html",
+    "Datenquellen.dc.html"
+  ],
+  "pages": [],
+  "title": "minga. – App-Design"
+}

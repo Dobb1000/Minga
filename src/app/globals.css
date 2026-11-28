@@ -1,12 +1,36 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-display: var(--font-fraunces);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-bricolage);
 }
 
+html,
 body {
-  background: #fbf8f3;
-  color: #1c1917;
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  background: #e7eaef;
+  color: #15161a;
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #15161a;
+  outline-offset: 2px;
+}
+
+/* horizontale Scroller ohne Scrollbar */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.label-caps {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
 }

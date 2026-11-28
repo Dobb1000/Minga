@@ -1,20 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Geist } from "next/font/google";
+import { Bricolage_Grotesque, Inter } from "next/font/google";
 import "./globals.css";
-import { AuthProvider } from "@/components/auth-provider";
-import { AppShell } from "@/components/app-shell";
+import { DistrictProvider } from "@/components/district-provider";
+import { Shell } from "@/components/shell";
 
-const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"] });
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
+const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "minga. – dein München von seiner schönsten Seite",
-  description: "Ein Foto am Tag. Lokal pro Viertel. Nur gute Momente.",
+  description: "Kurz, lokal, positiv: gute Nachrichten, Stadtwunder und Momente aus deinem Viertel.",
   appleWebApp: { capable: true, title: "minga.", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#fbf8f3",
+  themeColor: "#F3F5F8",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -22,11 +22,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="de" className={`${geist.variable} ${fraunces.variable} h-full antialiased`}>
-      <body className="min-h-full">
-        <AuthProvider>
-          <AppShell>{children}</AppShell>
-        </AuthProvider>
+    <html lang="de" className={`${inter.variable} ${bricolage.variable} antialiased`}>
+      <body>
+        <DistrictProvider>
+          <Shell>{children}</Shell>
+        </DistrictProvider>
       </body>
     </html>
   );

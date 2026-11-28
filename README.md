@@ -1,77 +1,68 @@
 # minga.
 
-Die Social-App nur für München, in der es nur um gute Momente geht:
-ein Foto am Tag, lokal pro Viertel, durch KI positiv gehalten und mit Open-Data-Fakten der Stadt ergänzt.
+**minga. zeigt dir München von seiner schönsten Seite – kurz, lokal, positiv.**
+HackaTUM 2026 · Challenge der Landeshauptstadt München „Happy vibes Munich“
 
-**Stack:** Next.js 16 (App Router, Tailwind 4) · Supabase (Auth, Postgres + RLS, Storage, Edge Functions) · Vercel
+Design & Konzept: [`Design/`](Design/) (Projektinfo, Designentscheidungen, klickbarer Mock)
 
-## Setup (einmalig)
+## Die 4 Bereiche
+
+| Tab | Inhalt |
+|---|---|
+| **Start** | Servus + Wetter, Moment des Tages (Herzen), Tageschallenge mit Viertel-Ranking, „Heute in München“, Sonnenuntergang & Radverkehr, Lächel-Index, Termine im Viertel, „Bis morgen!“ |
+| **Neues** | Karussell zum Wischen, Neueste Nachrichten, Vollbild-Artikel (links/rechts wischen) |
+| **Stadtwunder** | Sonnenbogen (live, Open-Meteo), Radverkehr (Open Data, Fallback Demo), Isar, Spielplätze, Freizeit |
+| **Moment** | Eigenen Moment (Text + Foto, anonym oder mit Name) teilen, KI-Prüfung, „KI-geprüft“-Badge |
+
+Kein Login: Beim ersten Öffnen wählt man sein Viertel (gespeichert im Browser).
+
+**Stack:** Next.js 16 · Tailwind 4 · Supabase (Postgres + RLS, Storage, Edge Function) · Vercel
+
+## Setup
 
 ```bash
 npm install
-cp .env.example .env.local        # URL + Publishable Key aus Supabase eintragen
+cp .env.example .env.local      # URL + Publishable Key eintragen
+npx supabase login
+npx supabase link --project-ref <project-ref>
+npx supabase db push --remote --include-seed
+npm run dev
 ```
 
-### Supabase-Projekt
+## KI-Filter (optional)
 
-1. Projekt auf supabase.com anlegen.
-2. **Auth → Providers → Email:** für den Hackathon *Confirm email* ausschalten.
-3. CLI verbinden und Schema pushen:
-   ```bash
-   npx supabase login
-   npx supabase link --project-ref <project-ref>
-   npx supabase db push --include-seed   # Schema + Demo-Daten
-   ```
-4. KI-Filter deployen:
-   ```bash
-   npx supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
-   npx supabase functions deploy moderate-post
-   ```
-   Ohne API-Key werden Posts automatisch freigegeben (Dev-Modus).
-5. Optional: Foto des Tages automatisch wählen: `pg_cron` aktivieren und `supabase/optional/cron.sql` im SQL-Editor ausführen.
-   Manuell zum Testen: `select public.pick_photos_of_the_day(current_date);`
-
-### Starten
+Standardmäßig **aus**: Momente werden sofort freigegeben. Anschalten:
 
 ```bash
-npm run dev      # http://localhost:3000
+npx supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
+npx supabase functions deploy moderate-post
 ```
+und im SQL-Editor: `update public.app_settings set moderation_enabled = true;`
 
-Auf dem Handy testen: gleiche WLAN, `http://<laptop-ip>:3000` (Kamera-Upload geht auch über die Dateiauswahl).
+## Inhalte pflegen
 
-### Deploy (Vercel)
-
-Repo in Vercel importieren und die beiden `NEXT_PUBLIC_SUPABASE_*`-Variablen setzen. Fertig, jeder Push deployt.
+Im Supabase Table Editor:
+- `news` – gute Nachrichten (Kategorie: Wissenschaft/Politik/Kultur/Sport, `summary` = 2 Sätze, `source_url` = Link „Original“)
+- `challenges` – eine Challenge pro Tag (`day`, `text`)
+- `events` – Termine pro Viertel (`district_id` leer = ganz München)
 
 ## Struktur
 
 ```
 src/app/
-  page.tsx            Feed (eigener Moment vorne, Foto des Tages, Fakt, Viertel/München)
-  post/               Moment posten → Upload → KI-Check
-  viertel/            „Im Viertel“: Wochen-Highlights, Events, Fakten
-  profil/             Streak, Punkte, Gutscheine einlösen, eigene Posts
-  login/              Login / Registrierung (mit Viertel-Auswahl)
-src/components/       AuthProvider, AppShell (Nav), PostCard, Comments, UI
-src/lib/              Supabase-Client, Typen, Helfer (Bild-Kompression, Datum)
-supabase/
-  migrations/         Schema, RLS, Trigger (Streak/Punkte), Storage, RPCs
-  functions/moderate-post/   KI-Filter (Claude Vision, JSON-Verdict)
-  seed.sql            Demo-Daten (Platzhalter, durch Open Data ersetzen)
+  page.tsx           Start
+  neues/             Neues (Karussell, Liste, Artikel)
+  wunder/            Stadtwunder
+  moment/            Moment des Tages
+  api/wunder/        Open-Meteo + Raddaten (mit Demo-Fallback)
+src/components/      Shell (Header/Nav), Viertel-Auswahl, Artikel-Viewer, Icons
+src/lib/             Supabase-Client, Typen, Farben, Viertel
+supabase/migrations  Schema, RLS, RPCs (Challenge, Lächel-Index, Herzen)
+supabase/functions/  moderate-post (KI-Filter)
 ```
 
-## Spielregeln (in der DB umgesetzt)
+## Offen
 
-- **1 Post pro Tag** (Unique-Index; abgelehnte Posts zählen nicht)
-- Posts sind erst nach KI-Freigabe für andere sichtbar (RLS)
-- **Punkte:** +10 pro freigegebenem Moment, + Streak-Bonus (2 × Streak, max. +14), +1 pro erhaltenem Like
-- Punkte/Status können vom Client nicht manipuliert werden (Spalten-Grants, Updates nur über Trigger/Edge Function)
-- Gutscheine über `redeem_reward()` (prüft Punkte atomar, gibt Code zurück)
-
-## TODO / Ideen
-
-- [ ] Echte Open-Data-Fakten importieren (opendata.muenchen.de → `facts`)
-- [ ] Echte Events für „Im Viertel“
-- [ ] Kommentare ebenfalls moderieren
-- [ ] Wochenzusammenfassung als eigene Ansicht / Push
-- [ ] App-Icons für PWA (`public/`)
+- [ ] Echte Nachrichten (Rathaus Umschau → KI-Zusammenfassung) statt Beispielinhalte
+- [ ] Isar-Temperatur, Spielplätze, Freizeit live anbinden (aktuell Demo, im UI markiert)
+- [ ] Raddaten-Endpunkt live testen (Feldnamen im Route-Handler prüfen)

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>minga. Designentscheidungen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1D5FBF}a:hover{color:#123F80}
+</style>
+</helmet>
+<div style="width: 760px; height: 844px; box-sizing: border-box; padding: 44px 48px; background: #FFFFFF; font-family: Inter, system-ui, sans-serif; color: #15161A; display: flex; flex-direction: column; gap: 22px">
+  <div>
+    <div style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 800; font-size: 40px; letter-spacing: -0.5px; line-height: 1">minga<span style="color: #E0A800">.</span> Designentscheidungen</div>
+    <p style="margin: 10px 0 0 0; font-size: 16px; line-height: 1.5; color: #3A3F48">Eine App, die dir das Schöne an München zeigt – kurz, lokal, positiv. Vier Bereiche, erreichbar über die Leiste unten.</p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+    <div style="border: 1px solid #E1E5EB; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+      <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #5B3FD1">Start</div>
+      <div style="font-size: 14px; line-height: 1.45">Dashboard mit Tageschallenge und Moment des Tages ganz oben. Unten zwei Kacheln zu Neues und Stadtwunder. Endet mit „Bis morgen!“ – kein endloser Feed.</div>
+    </div>
+    <div style="border: 1px solid #E1E5EB; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+      <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #18794E">Neues</div>
+      <div style="font-size: 14px; line-height: 1.45">Oben ein mittiges Karussell zum Wischen, Nachbarkarten schauen am Rand raus. Darunter „Neueste Nachrichten“ mit Vorschaubild. Antippen öffnet den Artikel; links/rechts wischen springt zur nächsten Nachricht.</div>
+    </div>
+    <div style="border: 1px solid #E1E5EB; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+      <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #1D5FBF">Stadtwunder</div>
+      <div style="font-size: 14px; line-height: 1.45">Open Data als kleine Wunder: Radverkehr als Fortschrittsbalken, Sonnenuntergang, Isartemperatur. Große Zahl, eine Zeile Kontext.</div>
+    </div>
+    <div style="border: 1px solid #E1E5EB; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+      <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #B4235A">Moment des Tages</div>
+      <div style="font-size: 14px; line-height: 1.45">Eigenen Moment schreiben, mit Bild und Text, anonym oder mit Namen. Die KI prüft jeden Beitrag; freigegebene tragen ein „KI-geprüft“-Badge.</div>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <div style="font-size: 18px; font-weight: 700">Warum so?</div>
+    <ol style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.45">
+      <li><strong>Bottom-Navigation mit 4 Tabs:</strong> liegt in der Daumenzone, der aktive Tab ist Münchner Gelb.</li>
+      <li><strong>Eine Farbe pro Bereich:</strong> Violett, Grün, Blau, Rosa. So erkennt man sofort, wo man ist.</li>
+      <li><strong>Wenig Text auf der Startseite:</strong> ein großes Bild, eine Challenge mit Haken-Button, zwei Kacheln. Mehr nicht.</li>
+      <li><strong>Neues wie eine News-App:</strong> große Bildkarten mit Titel auf dunklem Verlauf, Kategorie als Pill oben links.</li>
+      <li><strong>Viertel-Auswahl oben rechts:</strong> Inhalte kommen bevorzugt aus deinem Stadtbezirk.</li>
+      <li><strong>KI sichtbar machen:</strong> Hinweis im Formular und Badge am Beitrag schaffen Vertrauen. Negatives wird mit freundlicher Meldung abgelehnt.</li>
+      <li><strong>Belegbar statt erfunden:</strong> jede Nachricht verlinkt die Quelle, jedes Stadtwunder nennt Open Data.</li>
+    </ol>
+  </div>
+
+  <div style="display: flex; gap: 10px; align-items: center; margin-top: auto">
+    <div style="width: 36px; height: 36px; border-radius: 10px; background: #FFC81E"></div>
+    <div style="width: 36px; height: 36px; border-radius: 10px; background: #5B3FD1"></div>
+    <div style="width: 36px; height: 36px; border-radius: 10px; background: #18794E"></div>
+    <div style="width: 36px; height: 36px; border-radius: 10px; background: #1D5FBF"></div>
+    <div style="width: 36px; height: 36px; border-radius: 10px; background: #B4235A"></div>
+    <div style="width: 36px; height: 36px; border-radius: 10px; background: #15161A"></div>
+    <div style="font-size: 13px; color: #555B66; margin-left: 8px">Schrift: Bricolage Grotesque (Titel), Inter (Text)</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":760,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

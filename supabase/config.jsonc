@@ -498,7 +498,7 @@
   "functions": {
     "moderate-post": {
       "enabled": true,
-      "verify_jwt": true,
+      "verify_jwt": false,
       "import_map": "./functions/moderate-post/deno.json",
       "entrypoint": "./functions/moderate-post/index.ts"
     }

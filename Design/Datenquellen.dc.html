@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>minga. Datenquellen für Stadtwunder</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1D5FBF}a:hover{color:#123F80}
+</style>
+</helmet>
+<div style="width: 760px; height: 1180px; box-sizing: border-box; padding: 44px 48px; background: #FFFFFF; font-family: Inter, system-ui, sans-serif; color: #15161A; display: flex; flex-direction: column; gap: 18px">
+  <div>
+    <div style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 800; font-size: 36px; line-height: 1.05">Datenquellen für Stadtwunder</div>
+    <p style="margin: 10px 0 0 0; font-size: 15px; line-height: 1.5; color: #3A3F48">Welche Karte woher ihre Daten bekommt. Die Stadt-Daten laufen über die CKAN-API des Open-Data-Portals: <span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; background: #F3F5F8; padding: 2px 6px; border-radius: 6px">/api/3/action/datastore_search?resource_id=…</span></p>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <div style="border: 1px solid #E1E5EB; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><strong style="font-size: 16px">Himmel über München</strong><span style="font-size: 12px; font-weight: 700; color: #18794E">live · ohne API-Key</span></div>
+      <div style="font-size: 14px; color: #3A3F48">Open-Meteo Forecast API – Auf-/Untergang, Tageslicht, Sonnenstunden.</div>
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; background: #F3F5F8; border-radius: 10px; padding: 10px 12px; word-break: break-all">api.open-meteo.com/v1/forecast?latitude=48.137&amp;longitude=11.575&amp;daily=sunrise,sunset,daylight_duration,sunshine_duration&amp;timezone=Europe/Berlin</div>
+    </div>
+
+    <div style="border: 1px solid #E1E5EB; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><strong style="font-size: 16px">Radverkehr</strong><span style="font-size: 12px; font-weight: 700; color: #8A5A00">monatlich veröffentlicht</span></div>
+      <div style="font-size: 14px; color: #3A3F48">Raddauerzählstellen – Tageswerte und Wetter. Felder: datum, zaehlstelle, gesamt, min-temp, max-temp, niederschlag, bewoelkung, sonnenstunden. Pro Jahr ein Datensatz.</div>
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; background: #F3F5F8; border-radius: 10px; padding: 10px 12px; word-break: break-all">resource_id=1c67f607-b14d-4f1d-a0d0-003dcb60f7a1 (Tageswerte + Wetter)</div>
+      <div style="font-size: 13px; color: #555B66">Wichtig: keine Echtzeit. In der App „letzte veröffentlichte Woche“ zeigen, nicht „gestern“.</div>
+    </div>
+
+    <div style="border: 1px solid #E1E5EB; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><strong style="font-size: 16px">Isar-Wassertemperatur</strong><span style="font-size: 12px; font-weight: 700; color: #18794E">alle 15 Min.</span></div>
+      <div style="font-size: 14px; color: #3A3F48">Gewässerkundlicher Dienst Bayern, Messstelle München/Isar (Nr. 16005701). Keine dokumentierte JSON-API – Werte aus „Aktuelle Werte“ bzw. Download-Korb holen.</div>
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; background: #F3F5F8; border-radius: 10px; padding: 10px 12px; word-break: break-all">gkd.bayern.de/de/fluesse/wassertemperatur/isar/muenchen-16005701</div>
+    </div>
+
+    <div style="border: 1px solid #E1E5EB; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><strong style="font-size: 16px">Spielplätze im Viertel</strong><span style="font-size: 12px; font-weight: 700; color: #8A5A00">statisch</span></div>
+      <div style="font-size: 14px; color: #3A3F48">Öffentliche Spielplätze München – mit Lat/Lon, Altersgruppe, Barrierefreiheit. Zählen pro Stadtbezirk, nächsten per Entfernung.</div>
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; background: #F3F5F8; border-radius: 10px; padding: 10px 12px; word-break: break-all">resource_id=845ce3bd-ea80-4623-b51d-a30680175c22</div>
+    </div>
+
+    <div style="border: 1px solid #E1E5EB; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><strong style="font-size: 16px">München war unterwegs</strong><span style="font-size: 12px; font-weight: 700; color: #8A5A00">halbjährlich</span></div>
+      <div style="font-size: 14px; color: #3A3F48">Monatszahlen Freizeit – Besucher in Freizeiteinrichtungen. Felder: MONATSZAHL, AUSPRAEGUNG, JAHR, MONAT, WERT, VORJAHRESWERT, VERAEND_VORJAHRESMONAT_PROZENT.</div>
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; background: #F3F5F8; border-radius: 10px; padding: 10px 12px; word-break: break-all">resource_id=a5e6f0f9-8428-44a2-8f03-57d88c9ce6bc</div>
+    </div>
+  </div>
+
+  <div style="font-size: 13px; color: #555B66; line-height: 1.5">Lizenz der Stadt-Daten: Datenlizenz Deutschland – Namensnennung 2.0 → Quelle in der App nennen. Alle Zahlen im Design sind Demo-Werte; die Felder der Einrichtungen (AUSPRAEGUNG) vor dem Bauen im Datensatz prüfen.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":760,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

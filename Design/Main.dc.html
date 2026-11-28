@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>minga. App</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1D5FBF}a:hover{color:#123F80}
+textarea:focus,button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #15161A;outline-offset:2px}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #F3F5F8; font-family: Inter, system-ui, sans-serif; color: #15161A; overflow: hidden">
+
+  <sc-if value="{{ isDetail }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; z-index: 5; background: #FFFFFF; overflow: hidden; touch-action: pan-y; user-select: none" onPointerDown="{{ swipeStart }}" onPointerMove="{{ swipeMove }}" onPointerUp="{{ swipeEnd }}" onPointerLeave="{{ swipeEnd }}">
+      <div style="display: flex; height: 100%; width: {{ trackW }}px; transform: translateX({{ trackX }}px); transition: {{ trackTransition }}">
+        <sc-for list="{{ slides }}" as="a" hint-placeholder-count="1">
+          <article style="flex: 0 0 390px; width: 390px; height: 100%; overflow-y: auto; display: flex; flex-direction: column; background: #FFFFFF">
+            <div style="position: relative; flex: 0 0 360px; height: 360px; background: {{ a.dark }}; display: flex; align-items: center; justify-content: center; color: {{ a.light }}">
+              <svg width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Bild-Platzhalter"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-8 8"></path></svg>
+              <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 0 22px 44px 22px; background: linear-gradient(to top, rgba(10,12,16,0.78), rgba(10,12,16,0)); display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+                <span style="background: {{ a.color }}; color: #FFFFFF; font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 999px">{{ a.cat }}</span>
+                <h1 style="margin: 0; color: #FFFFFF; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 800; font-size: 26px; line-height: 1.2">{{ a.title }}</h1>
+              </div>
+            </div>
+            <div style="position: relative; margin-top: -24px; background: #FFFFFF; border-radius: 24px 24px 0 0; padding: 22px 22px 110px 22px; display: flex; flex-direction: column; gap: 16px">
+              <div style="display: flex; align-items: center; gap: 12px">
+                <div style="width: 44px; height: 44px; border-radius: 999px; background: {{ a.tint }}; color: {{ a.color }}; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px">{{ a.sourceShort }}</div>
+                <div style="flex: 1 1 auto">
+                  <div style="font-size: 16px; font-weight: 700">{{ a.source }}</div>
+                  <div style="font-size: 13px; color: #555B66">{{ a.ago }}</div>
+                </div>
+                <a href="#" style="min-height: 40px; display: flex; align-items: center; gap: 6px; padding: 0 14px; border-radius: 999px; background: {{ a.color }}; color: #FFFFFF; font-size: 14px; font-weight: 700; text-decoration: none">
+                  Original
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"></path><path d="M20 4l-9 9"></path></svg>
+                </a>
+              </div>
+              <p style="margin: 0; font-size: 17px; line-height: 1.55; font-weight: 600">{{ a.text }}</p>
+              <p style="margin: 0; font-size: 16px; line-height: 1.6; color: #3A3F48">{{ a.body }}</p>
+              <p style="margin: 0; font-size: 16px; line-height: 1.6; color: #3A3F48">Hier steht später der von der KI zusammengefasste Text der Originalmeldung – kurz, positiv und mit Link zur Quelle.</p>
+            </div>
+          </article>
+        </sc-for>
+      </div>
+
+      <div style="position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; padding: 18px 16px">
+        <button onClick="{{ closeDetail }}" aria-label="Zurück zur Liste" style="width: 44px; height: 44px; border-radius: 999px; border: none; background: rgba(255,255,255,0.9); color: #15161A; display: flex; align-items: center; justify-content: center; cursor: pointer">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+        </button>
+        <div style="display: flex; gap: 10px">
+          <button aria-label="Merken" style="width: 44px; height: 44px; border-radius: 999px; border: none; background: rgba(255,255,255,0.9); color: #15161A; display: flex; align-items: center; justify-content: center; cursor: pointer">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"></path></svg>
+          </button>
+          <button aria-label="Teilen" style="width: 44px; height: 44px; border-radius: 999px; border: none; background: rgba(255,255,255,0.9); color: #15161A; display: flex; align-items: center; justify-content: center; cursor: pointer">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="M8.6 13.5l6.8 4"></path><path d="M15.4 6.5l-6.8 4"></path></svg>
+          </button>
+        </div>
+      </div>
+
+      <div style="position: absolute; left: 16px; right: 16px; bottom: 22px; display: flex; align-items: center; justify-content: space-between; background: #15161A; color: #FFFFFF; border-radius: 999px; padding: 6px">
+        <button onClick="{{ prevArticle }}" aria-label="Vorherige Nachricht" style="width: 44px; height: 44px; border-radius: 999px; border: none; background: {{ prevBg }}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+        </button>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+          <div style="display: flex; gap: 6px">
+            <sc-for list="{{ dots }}" as="d" hint-placeholder-count="5">
+              <span style="display: block; height: 6px; width: {{ d.w }}px; border-radius: 999px; background: {{ d.bg }}; transition: width 200ms"></span>
+            </sc-for>
+          </div>
+          <span style="font-size: 12px; color: #C9CDD4">Wischen für die nächste Nachricht</span>
+        </div>
+        <button onClick="{{ nextArticle }}" aria-label="Nächste Nachricht" style="width: 44px; height: 44px; border-radius: 999px; border: none; background: {{ nextBg }}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+        </button>
+      </div>
+    </div>
+  </sc-if>
+
+  <header style="display: flex; align-items: center; justify-content: space-between; padding: 20px 20px 12px 20px; background: #F3F5F8">
+    <div style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 800; font-size: 30px; letter-spacing: -0.5px; line-height: 1">minga<span style="color: #E0A800">.</span></div>
+    <button style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid #D5DAE1; border-radius: 999px; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; color: #15161A; cursor: pointer">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>
+      Schwabing-West
+    </button>
+  </header>
+
+  <main style="flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; padding: 4px 16px 20px 16px; display: flex; flex-direction: column; gap: 14px">
+
+    <sc-if value="{{ isStart }}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; align-items: flex-end; justify-content: space-between; padding: 4px 4px 0 4px">
+          <div>
+            <div style="font-size: 14px; color: #555B66; font-weight: 500">Samstag, 28. November</div>
+            <h1 style="margin: 2px 0 0 0; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 800; font-size: 30px; line-height: 1.1">Servus!</h1>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px; background: #FFFFFF; border-radius: 999px; padding: 8px 12px; font-size: 14px; font-weight: 600">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E0A800" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="M4.9 4.9l1.4 1.4"></path><path d="M17.7 17.7l1.4 1.4"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="M4.9 19.1l1.4-1.4"></path><path d="M17.7 6.3l1.4-1.4"></path></svg>
+            6°
+          </div>
+        </div>
+
+        <button onClick="{{ goMoment }}" style="position: relative; height: 250px; border: none; padding: 0; border-radius: 24px; overflow: hidden; background: #6E1838; color: #C9708F; cursor: pointer; text-align: left; font-family: Inter, sans-serif">
+          <span style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center">
+            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-8 8"></path></svg>
+          </span>
+          <span style="position: absolute; top: 14px; left: 14px; display: flex; align-items: center; gap: 6px; background: #FFFFFF; color: #B4235A; font-size: 12px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; padding: 6px 12px; border-radius: 999px">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"></path></svg>
+            Moment des Tages
+          </span>
+          <span style="position: absolute; top: 14px; right: 14px; display: flex; align-items: center; gap: 4px; background: rgba(14,15,18,0.55); color: #FFFFFF; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"></path></svg>
+            248
+          </span>
+          <span style="position: absolute; left: 0; right: 0; bottom: 0; padding: 60px 18px 18px 18px; background: linear-gradient(to top, rgba(40,6,20,0.85), rgba(40,6,20,0)); display: flex; flex-direction: column; gap: 4px">
+            <span style="color: #FFFFFF; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 600; font-size: 21px; line-height: 1.25">Kartentricks in der U2</span>
+            <span style="color: #F2D4DF; font-size: 13px">Obergiesing · anonym</span>
+          </span>
+        </button>
+
+        <section style="background: #5B3FD1; color: #FFFFFF; border-radius: 24px; padding: 18px 18px 18px 20px; display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; align-items: center; gap: 14px">
+            <div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 6px">
+              <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #E9E4FF">Tageschallenge</span>
+              <span style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 600; font-size: 20px; line-height: 1.25">Sag einem Busfahrer „Servus“.</span>
+            </div>
+            <button onClick="{{ toggleDone }}" aria-label="{{ doneAria }}" style="flex: 0 0 56px; width: 56px; height: 56px; border-radius: 999px; border: none; background: {{ doneBg }}; color: #15161A; display: flex; align-items: center; justify-content: center; cursor: pointer">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>
+            </button>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px">
+            <div style="display: flex">
+              <span style="width: 28px; height: 28px; border-radius: 999px; background: #FFC81E; color: #15161A; border: 2px solid #5B3FD1; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700">LM</span>
+              <span style="width: 28px; height: 28px; margin-left: -8px; border-radius: 999px; background: #F7D9E4; color: #8A1C47; border: 2px solid #5B3FD1; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700">JS</span>
+              <span style="width: 28px; height: 28px; margin-left: -8px; border-radius: 999px; background: #DFF2E8; color: #12513A; border: 2px solid #5B3FD1; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700">AK</span>
+            </div>
+            <span style="font-size: 14px; font-weight: 600">{{ challengeCount }} dabei</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px; background: rgba(255,255,255,0.1); border-radius: 16px; padding: 12px 14px">
+            <sc-for list="{{ ranking }}" as="r" hint-placeholder-count="3">
+              <div style="display: flex; align-items: center; gap: 10px; font-size: 13px">
+                <span style="flex: 0 0 92px; font-weight: 600">{{ r.name }}</span>
+                <span style="flex: 1 1 auto; height: 8px; border-radius: 999px; background: rgba(255,255,255,0.18); overflow: hidden">
+                  <span style="display: block; height: 100%; width: {{ r.pct }}%; background: {{ r.bar }}; border-radius: 999px"></span>
+                </span>
+                <span style="flex: 0 0 32px; text-align: right; font-weight: 600">{{ r.n }}</span>
+              </div>
+            </sc-for>
+          </div>
+        </section>
+
+        <div style="display: flex; align-items: baseline; justify-content: space-between; padding: 4px 4px 0 4px">
+          <h2 style="margin: 0; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 600; font-size: 20px">Heute in München</h2>
+          <a href="#" onClick="{{ goNeues }}" style="font-size: 14px; font-weight: 600; color: #1D5FBF; text-decoration: none; min-height: 44px; display: flex; align-items: center">Alle</a>
+        </div>
+        <div style="display: flex; gap: 12px; overflow-x: auto; margin: -8px -16px 0 -16px; padding: 0 16px 4px 16px">
+          <sc-for list="{{ startNews }}" as="t" hint-placeholder-count="3">
+            <button onClick="{{ t.openFromStart }}" style="flex: 0 0 156px; width: 156px; border: none; padding: 0; background: #FFFFFF; border-radius: 20px; overflow: hidden; text-align: left; cursor: pointer; font-family: Inter, sans-serif; color: #15161A; display: flex; flex-direction: column">
+              <span style="position: relative; height: 104px; background: {{ t.dark }}; color: {{ t.light }}; display: flex; align-items: center; justify-content: center">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-8 8"></path></svg>
+                <span style="position: absolute; top: 8px; left: 8px; background: #15161A; color: #FFFFFF; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px">{{ t.cat }}</span>
+              </span>
+              <span style="padding: 10px 12px 12px 12px; font-size: 14px; font-weight: 700; line-height: 1.3; height: 54px; overflow: hidden">{{ t.title }}</span>
+            </button>
+          </sc-for>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+          <button onClick="{{ goWunder }}" style="text-align: left; border: none; background: #FFFFFF; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; font-family: Inter, sans-serif; color: #15161A">
+            <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #B45309">Sonnenuntergang</span>
+            <svg width="100%" height="54" viewBox="0 0 140 54" fill="none" aria-hidden="true">
+              <path d="M8 50 Q70 -10 132 50" stroke="#F3D9B8" stroke-width="3" stroke-dasharray="4 5" stroke-linecap="round"></path>
+              <circle cx="112" cy="30" r="9" fill="#F2A33A"></circle>
+              <path d="M2 50h136" stroke="#E1E5EB" stroke-width="2" stroke-linecap="round"></path>
+            </svg>
+            <span style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 24px; font-weight: 800">16:22</span>
+          </button>
+          <button onClick="{{ goWunder }}" style="text-align: left; border: none; background: #FFFFFF; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; font-family: Inter, sans-serif; color: #15161A">
+            <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #1D5FBF">Radverkehr</span>
+            <span style="height: 54px; display: flex; align-items: flex-end; gap: 6px" role="img" aria-label="Radverkehr der letzten Tage, gestern 80 Prozent vom Rekord">
+              <span style="flex: 1 1 0; height: 45%; background: #DCE6F7; border-radius: 6px"></span>
+              <span style="flex: 1 1 0; height: 60%; background: #DCE6F7; border-radius: 6px"></span>
+              <span style="flex: 1 1 0; height: 52%; background: #DCE6F7; border-radius: 6px"></span>
+              <span style="flex: 1 1 0; height: 70%; background: #DCE6F7; border-radius: 6px"></span>
+              <span style="flex: 1 1 0; height: 80%; background: #1D5FBF; border-radius: 6px"></span>
+            </span>
+            <span style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 24px; font-weight: 800">80 %</span>
+          </button>
+        </div>
+
+        <section style="background: #FFFFFF; border-radius: 24px; padding: 18px; display: flex; align-items: center; gap: 16px">
+          <svg width="84" height="84" viewBox="0 0 84 84" role="img" aria-label="Lächel-Index 87 von 100">
+            <circle cx="42" cy="42" r="34" fill="none" stroke="#FFF1C2" stroke-width="10"></circle>
+            <circle cx="42" cy="42" r="34" fill="none" stroke="#FFC81E" stroke-width="10" stroke-linecap="round" stroke-dasharray="186 214" transform="rotate(-90 42 42)"></circle>
+            <text x="42" y="49" text-anchor="middle" font-family="Bricolage Grotesque, Inter, sans-serif" font-weight="800" font-size="22" fill="#15161A">87</text>
+          </svg>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #A37800">Lächel-Index</span>
+            <span style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 600; font-size: 19px; line-height: 1.25">Schwabing-West lächelt heute</span>
+            <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: #18794E">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"></path></svg>
+              +12 seit gestern
+            </span>
+          </div>
+        </section>
+
+        <div style="display: flex; align-items: baseline; justify-content: space-between; padding: 4px 4px 0 4px">
+          <h2 style="margin: 0; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 600; font-size: 20px">In deinem Viertel</h2>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px; margin-top: -6px">
+          <sc-for list="{{ events }}" as="ev" hint-placeholder-count="3">
+            <div style="display: flex; align-items: center; gap: 14px; background: #FFFFFF; border-radius: 18px; padding: 12px">
+              <div style="flex: 0 0 52px; width: 52px; height: 56px; border-radius: 14px; background: {{ ev.bg }}; color: {{ ev.fg }}; display: flex; flex-direction: column; align-items: center; justify-content: center">
+                <span style="font-size: 11px; font-weight: 700; text-transform: uppercase">{{ ev.day }}</span>
+                <span style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 20px; font-weight: 800; line-height: 1">{{ ev.date }}</span>
+              </div>
+              <div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 3px">
+                <span style="font-size: 15px; font-weight: 700">{{ ev.title }}</span>
+                <span style="font-size: 13px; color: #555B66">{{ ev.meta }}</span>
+              </div>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9AA0AA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isNeues }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 14px">
+        <div style="padding: 4px 4px 0 4px; display: flex; align-items: baseline; justify-content: space-between">
+          <h1 style="margin: 0; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 800; font-size: 28px">Neues</h1>
+          <span style="font-size: 13px; color: #555B66">Beispielinhalte</span>
+        </div>
+
+        <div style="margin: 0 -16px; overflow: hidden; touch-action: pan-y; user-select: none" onPointerDown="{{ heroStart }}" onPointerMove="{{ heroMove }}" onPointerUp="{{ heroEnd }}" onPointerLeave="{{ heroEnd }}">
+          <div style="display: flex; gap: 12px; width: {{ heroTrackW }}px; transform: translateX({{ heroX }}px); transition: {{ heroTransition }}">
+            <sc-for list="{{ hero }}" as="h" hint-placeholder-count="4">
+              <button onClick="{{ h.open }}" style="flex: 0 0 300px; width: 300px; height: 230px; position: relative; border: none; padding: 0; border-radius: 24px; overflow: hidden; background: {{ h.dark }}; color: {{ h.light }}; cursor: pointer; text-align: left; font-family: Inter, sans-serif; transform: scale({{ h.scale }}); opacity: {{ h.opacity }}; transition: transform 300ms, opacity 300ms">
+                <span style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center">
+                  <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-8 8"></path></svg>
+                </span>
+                <span style="position: absolute; top: 14px; left: 14px; background: #15161A; color: #FFFFFF; font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: 999px">{{ h.cat }}</span>
+                <span style="position: absolute; left: 0; right: 0; bottom: 0; padding: 50px 16px 16px 16px; background: linear-gradient(to top, rgba(10,12,16,0.8), rgba(10,12,16,0)); color: #FFFFFF; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 600; font-size: 18px; line-height: 1.3">{{ h.title }}</span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: center; gap: 6px">
+          <sc-for list="{{ heroDots }}" as="d" hint-placeholder-count="4">
+            <button onClick="{{ d.go }}" aria-label="{{ d.label }}" style="width: {{ d.w }}px; height: 8px; padding: 0; border: none; border-radius: 999px; background: {{ d.bg }}; cursor: pointer; transition: width 200ms"></button>
+          </sc-for>
+        </div>
+
+        <h2 style="margin: 6px 4px 0 4px; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 600; font-size: 20px; color: #1D5FBF">Neueste Nachrichten</h2>
+
+        <div style="display: flex; flex-direction: column; background: #FFFFFF; border-radius: 20px; padding: 4px 16px">
+          <sc-for list="{{ news }}" as="n" hint-placeholder-count="5">
+            <button onClick="{{ n.open }}" style="display: flex; align-items: center; gap: 14px; padding: 14px 0; border: none; border-bottom: 1px solid {{ n.divider }}; background: transparent; text-align: left; cursor: pointer; font-family: Inter, sans-serif; color: #15161A">
+              <span style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 6px">
+                <span style="font-size: 16px; font-weight: 700; line-height: 1.3">{{ n.title }}</span>
+                <span style="font-size: 13px; color: #555B66">{{ n.ago }} · <span style="color: {{ n.color }}; font-weight: 600">{{ n.cat }}</span></span>
+              </span>
+              <span style="flex: 0 0 84px; width: 84px; height: 84px; border-radius: 16px; background: {{ n.dark }}; color: {{ n.light }}; display: flex; align-items: center; justify-content: center">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-8 8"></path></svg>
+              </span>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isWunder }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 14px">
+        <div style="padding: 4px 4px 0 4px; display: flex; align-items: flex-end; justify-content: space-between">
+          <div>
+            <h1 style="margin: 0; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 800; font-size: 28px">Stadtwunder</h1>
+            <div style="font-size: 14px; color: #555B66; margin-top: 2px">München in Zahlen, die gute Laune machen</div>
+          </div>
+        </div>
+
+        <section style="background: #17396E; color: #FFFFFF; border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; align-items: center; justify-content: space-between">
+            <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #BFD3F2">Himmel über München</span>
+            <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; background: rgba(255,255,255,0.14); padding: 4px 10px; border-radius: 999px"><span style="width: 7px; height: 7px; border-radius: 999px; background: #7EE2A8"></span>live</span>
+          </div>
+          <svg width="100%" height="118" viewBox="0 0 320 118" role="img" aria-label="Sonnenbogen: Aufgang 07:42, Untergang 16:22, die Sonne steht gerade knapp hinter dem Höchststand">
+            <path d="M20 104 Q160 -36 300 104" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="3" stroke-dasharray="5 6" stroke-linecap="round"></path>
+            <path d="M20 104 Q90 20 166 34" fill="none" stroke="#FFC81E" stroke-width="3" stroke-linecap="round"></path>
+            <circle cx="166" cy="34" r="13" fill="#FFC81E"></circle>
+            <circle cx="166" cy="34" r="22" fill="#FFC81E" opacity="0.18"></circle>
+            <path d="M8 104h304" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"></path>
+          </svg>
+          <div style="display: flex; justify-content: space-between; margin-top: -6px">
+            <div><div style="font-size: 12px; color: #BFD3F2">Aufgang</div><div style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 22px; font-weight: 800">07:42</div></div>
+            <div style="text-align: center"><div style="font-size: 12px; color: #BFD3F2">Tageslicht</div><div style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 22px; font-weight: 800">8 h 40</div></div>
+            <div style="text-align: right"><div style="font-size: 12px; color: #BFD3F2">Untergang</div><div style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 22px; font-weight: 800">16:22</div></div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.1); border-radius: 14px; padding: 10px 12px; font-size: 14px">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFC81E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"></path><circle cx="12" cy="10" r="2"></circle></svg>
+            Bester Platz zum Sonnenuntergang: <strong>Monopteros</strong>
+          </div>
+        </section>
+
+        <section style="background: #FFFFFF; border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; justify-content: space-between">
+            <div style="display: flex; align-items: center; gap: 10px">
+              <span style="width: 40px; height: 40px; border-radius: 12px; background: #E3ECFA; color: #1D5FBF; display: flex; align-items: center; justify-content: center">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="17" r="3.5"></circle><circle cx="18.5" cy="17" r="3.5"></circle><path d="M5.5 17l4-8h6l3 8"></path><path d="M9.5 9L12 17h2"></path><path d="M14 6h3"></path></svg>
+              </span>
+              <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #1D5FBF">Radverkehr</span>
+            </div>
+            <span style="font-size: 12px; color: #555B66">letzte Woche</span>
+          </div>
+          <div style="display: flex; gap: 6px; overflow-x: auto; margin: 0 -18px; padding: 0 18px 2px 18px">
+            <sc-for list="{{ radChips }}" as="c" hint-placeholder-count="4">
+              <button onClick="{{ c.pick }}" style="flex: 0 0 auto; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid {{ c.border }}; background: {{ c.bg }}; color: {{ c.fg }}; font-family: Inter, sans-serif; font-size: 13px; font-weight: 600; cursor: pointer">{{ c.label }}</button>
+            </sc-for>
+          </div>
+          <div style="display: flex; align-items: baseline; gap: 8px">
+            <span style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 800; font-size: 34px">{{ radTotal }}</span>
+            <span style="font-size: 14px; color: #555B66">Radfahrten in 7 Tagen</span>
+          </div>
+          <div style="display: flex; align-items: flex-end; gap: 8px; height: 120px" role="img" aria-label="{{ radAria }}">
+            <sc-for list="{{ radDays }}" as="d" hint-placeholder-count="7">
+              <div style="flex: 1 1 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px">
+                <span style="font-size: 11px; font-weight: 700; color: #15161A">{{ d.top }}</span>
+                <span style="display: block; width: 100%; height: {{ d.h }}%; background: {{ d.bg }}; border-radius: 8px"></span>
+              </div>
+            </sc-for>
+          </div>
+          <div style="display: flex; gap: 8px">
+            <sc-for list="{{ radDays }}" as="d" hint-placeholder-count="7">
+              <div style="flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; color: #555B66">
+                <sc-if value="{{ d.sunny }}" hint-placeholder-val="{{ true }}">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#E0A800" stroke-width="2.2" stroke-linecap="round" aria-label="sonnig" role="img"><circle cx="12" cy="12" r="4"></circle><path d="M12 3v2M12 19v2M3 12h2M19 12h2"></path></svg>
+                </sc-if>
+                <sc-if value="{{ d.cloudy }}" hint-placeholder-val="{{ false }}">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A93A0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="bewölkt" role="img"><path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.5 3.5 0 0 0 7 18z"></path></svg>
+                </sc-if>
+                {{ d.label }}
+              </div>
+            </sc-for>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; background: #FFF6D6; border-radius: 14px; padding: 10px 12px; font-size: 14px; line-height: 1.35">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A37800" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.4 6.9H22l-6 4.4 2.3 7L12 16l-6.3 4.3 2.3-7-6-4.4h7.6z"></path></svg>
+            <span>{{ radBest }}</span>
+          </div>
+        </section>
+
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+          <section style="background: #FFFFFF; border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+            <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #0F766E">Isar</span>
+            <span style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 800; font-size: 28px">6,4 °C</span>
+            <svg width="100%" height="48" viewBox="0 0 140 48" role="img" aria-label="Wassertemperatur der letzten 7 Tage, leicht fallend">
+              <path d="{{ isarArea }}" fill="#D7F0EC"></path>
+              <path d="{{ isarLine }}" fill="none" stroke="#0F766E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+              <circle cx="{{ isarLastX }}" cy="{{ isarLastY }}" r="4" fill="#0F766E"></circle>
+            </svg>
+            <span style="font-size: 12px; color: #555B66">Wassertemperatur, 7 Tage</span>
+          </section>
+          <section style="background: #FFFFFF; border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+            <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #5B3FD1">Spielplätze</span>
+            <span style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 800; font-size: 28px">[Anzahl]</span>
+            <svg width="100%" height="48" viewBox="0 0 140 48" role="img" aria-label="Kleine Karte mit Spielplätzen rund um deinen Standort">
+              <rect x="0" y="0" width="140" height="48" rx="10" fill="#EFEBFF"></rect>
+              <path d="M0 30 C40 22 80 40 140 26" stroke="#FFFFFF" stroke-width="4" fill="none"></path>
+              <path d="M52 0 L60 48" stroke="#FFFFFF" stroke-width="4"></path>
+              <circle cx="22" cy="14" r="4" fill="#5B3FD1"></circle>
+              <circle cx="38" cy="36" r="4" fill="#5B3FD1"></circle>
+              <circle cx="86" cy="12" r="4" fill="#5B3FD1"></circle>
+              <circle cx="104" cy="38" r="4" fill="#5B3FD1"></circle>
+              <circle cx="124" cy="16" r="4" fill="#5B3FD1"></circle>
+              <circle cx="70" cy="26" r="6" fill="#FFC81E" stroke="#15161A" stroke-width="2"></circle>
+            </svg>
+            <span style="font-size: 12px; color: #555B66">in Schwabing-West</span>
+          </section>
+        </div>
+
+        <section style="background: #FFFFFF; border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; justify-content: space-between">
+            <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #B4235A">München war unterwegs</span>
+            <span style="font-size: 12px; color: #555B66">letzter Monat</span>
+          </div>
+          <sc-for list="{{ freizeit }}" as="f" hint-placeholder-count="3">
+            <div style="display: flex; flex-direction: column; gap: 6px">
+              <div style="display: flex; align-items: baseline; justify-content: space-between; font-size: 14px">
+                <span style="font-weight: 600">{{ f.name }}</span>
+                <span style="display: flex; align-items: baseline; gap: 8px"><strong style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 16px">{{ f.value }}</strong><span style="font-size: 12px; font-weight: 700; color: {{ f.trendColor }}">{{ f.trend }}</span></span>
+              </div>
+              <span style="display: block; height: 10px; border-radius: 999px; background: #F7E3EB; overflow: hidden">
+                <span style="display: block; height: 100%; width: {{ f.pct }}%; background: #B4235A; border-radius: 999px"></span>
+              </span>
+            </div>
+          </sc-for>
+          <span style="font-size: 12px; color: #555B66">Besucher im Vergleich zum Vorjahresmonat</span>
+        </section>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; padding: 2px 4px 4px 4px">
+          <span style="font-size: 11px; color: #555B66; background: #E7EAEF; padding: 4px 9px; border-radius: 999px">Open-Meteo</span>
+          <span style="font-size: 11px; color: #555B66; background: #E7EAEF; padding: 4px 9px; border-radius: 999px">Raddauerzählstellen</span>
+          <span style="font-size: 11px; color: #555B66; background: #E7EAEF; padding: 4px 9px; border-radius: 999px">GKD Bayern</span>
+          <span style="font-size: 11px; color: #555B66; background: #E7EAEF; padding: 4px 9px; border-radius: 999px">Spielplätze</span>
+          <span style="font-size: 11px; color: #555B66; background: #E7EAEF; padding: 4px 9px; border-radius: 999px">Monatszahlen Freizeit</span>
+          <span style="font-size: 11px; color: #555B66; background: #E7EAEF; padding: 4px 9px; border-radius: 999px">Demo-Werte</span>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isMoment }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 14px">
+        <div style="padding: 4px 4px 0 4px">
+          <h1 style="margin: 0; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 800; font-size: 28px">Moment des Tages</h1>
+          <div style="font-size: 14px; color: #555B66; margin-top: 4px">Was war heute schön? Ein Moment pro Tag.</div>
+        </div>
+
+        <section style="background: #FFFFFF; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+          <label for="moment-text" style="font-size: 15px; font-weight: 700">Schreib was Eigenes</label>
+          <textarea id="moment-text" value="{{ draft }}" onChange="{{ onDraft }}" rows="3" placeholder="z. B. Die Breze heute war noch warm …" style="box-sizing: border-box; width: 100%; resize: none; border: 1px solid #C9CFD8; border-radius: 12px; padding: 12px; font-family: Inter, sans-serif; font-size: 16px; line-height: 1.4; color: #15161A; background: #FAFBFC"></textarea>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap">
+            <button onClick="{{ togglePhoto }}" style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px solid #C9CFD8; border-radius: 12px; background: {{ photoBg }}; font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; color: #15161A; cursor: pointer">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
+              {{ photoLabel }}
+            </button>
+            <label style="display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; font-weight: 500; cursor: pointer">
+              <input type="checkbox" checked="{{ anon }}" onChange="{{ toggleAnon }}" style="width: 20px; height: 20px; accent-color: #B4235A">
+              Anonym teilen
+            </label>
+          </div>
+          <sc-if value="{{ rejected }}" hint-placeholder-val="{{ false }}">
+            <div role="status" style="background: #FDECEC; color: #8F1D1D; border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.4">Die KI hat das nicht freigegeben. Hier geht's nur um schöne Momente – magst du's nochmal probieren?</div>
+          </sc-if>
+          <button onClick="{{ submit }}" style="min-height: 48px; border: none; border-radius: 14px; background: #B4235A; color: #FFFFFF; font-family: Inter, sans-serif; font-size: 16px; font-weight: 700; cursor: pointer">Moment teilen</button>
+          <div style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #555B66">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"></path><path d="M9 12l2 2 4-4"></path></svg>
+            Jeder Moment wird vor dem Veröffentlichen von der KI geprüft.
+          </div>
+        </section>
+
+        <sc-for list="{{ moments }}" as="m" hint-placeholder-count="2">
+          <article style="background: #FFFFFF; border-radius: 20px; overflow: hidden">
+            <sc-if value="{{ m.hasPhoto }}" hint-placeholder-val="{{ true }}">
+              <div style="height: 140px; background: #F7D9E4; display: flex; align-items: center; justify-content: center; color: #8A1C47">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Foto-Platzhalter"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-8 8"></path></svg>
+              </div>
+            </sc-if>
+            <div style="padding: 14px 16px 16px 16px; display: flex; flex-direction: column; gap: 8px">
+              <p style="margin: 0; font-size: 16px; line-height: 1.5">{{ m.text }}</p>
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: #555B66">
+                <span>{{ m.meta }}</span>
+                <span style="display: flex; align-items: center; gap: 4px; color: #18794E; font-weight: 600">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>
+                  KI-geprüft
+                </span>
+              </div>
+            </div>
+          </article>
+        </sc-for>
+      </div>
+    </sc-if>
+
+  </main>
+
+  <nav aria-label="Hauptnavigation" style="flex: 0 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 8px 10px 22px 10px; background: #FFFFFF; border-top: 1px solid #E1E5EB">
+    <button onClick="{{ goStart }}" aria-label="Start" style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 56px; border: none; border-radius: 14px; background: {{ navStart.bg }}; color: #15161A; font-family: Inter, sans-serif; font-size: 12px; font-weight: {{ navStart.weight }}; cursor: pointer; padding-top: 6px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path></svg>
+      Start
+    </button>
+    <button onClick="{{ goNeues }}" aria-label="Neues" style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 56px; border: none; border-radius: 14px; background: {{ navNeues.bg }}; color: #15161A; font-family: Inter, sans-serif; font-size: 12px; font-weight: {{ navNeues.weight }}; cursor: pointer; padding-top: 6px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect><path d="M8 9h8"></path><path d="M8 13h8"></path><path d="M8 17h5"></path></svg>
+      Neues
+    </button>
+    <button onClick="{{ goWunder }}" aria-label="Stadtwunder" style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 56px; border: none; border-radius: 14px; background: {{ navWunder.bg }}; color: #15161A; font-family: Inter, sans-serif; font-size: 12px; font-weight: {{ navWunder.weight }}; cursor: pointer; padding-top: 6px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20l6-11 4 6 3-4 5 9z"></path></svg>
+      Stadtwunder
+    </button>
+    <button onClick="{{ goMoment }}" aria-label="Moment" style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 56px; border: none; border-radius: 14px; background: {{ navMoment.bg }}; color: #15161A; font-family: Inter, sans-serif; font-size: 12px; font-weight: {{ navMoment.weight }}; cursor: pointer; padding-top: 6px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"></path></svg>
+      Moment
+    </button>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"startTab":{"editor":"enum","options":["start","neues","wunder","moment"],"default":"start"},"startArticle":{"editor":null},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const sa = props && props.startArticle != null && props.startArticle !== '' ? parseInt(props.startArticle, 10) : null;
+    this.state = {
+      tab: (props && props.startTab) || 'start',
+      article: isNaN(sa) ? null : sa,
+      dragDx: 0,
+      dragging: false,
+      hero: 0,
+      rad: 'Erhardtstraße',
+      heroDx: 0,
+      heroDragging: false,
+      done: false,
+      draft: '',
+      anon: true,
+      photo: false,
+      rejected: false,
+      moments: [
+        { text: 'Der Hofgarten war heute Morgen voller Nebel, und ein Saxofonist hat unter den Arkaden gespielt.', meta: 'Altstadt · anonym', hasPhoto: true },
+        { text: 'Meine Nachbarin hat für das ganze Haus Plätzchen vor die Türen gestellt.', meta: 'Schwabing-West · Lena', hasPhoto: false }
+      ]
+    };
+    this.startX = null;
+    this.heroStartX = null;
+    this.heroMoved = false;
+  }
+  renderVals() {
+    const s = this.state;
+    const nav = (id) => s.tab === id ? { bg: '#FFC81E', weight: '700' } : { bg: 'transparent', weight: '500' };
+    const go = (id) => (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ tab: id, article: null }); };
+    const palette = {
+      Wissenschaft: { color: '#1D5FBF', tint: '#E3ECFA', dark: '#17396E', light: '#6F93CF', short: 'TUM' },
+      Politik: { color: '#18794E', tint: '#DFF2E8', dark: '#12513A', light: '#5FA585', short: 'RU' },
+      Kultur: { color: '#B4235A', tint: '#F7D9E4', dark: '#6E1838', light: '#C9708F', short: 'KU' },
+      Sport: { color: '#A34D00', tint: '#FBE6D2', dark: '#6B3608', light: '#C98A4E', short: 'SP' }
+    };
+    const raw = [
+      { cat: 'Wissenschaft', title: 'Münchner Forschende entwickeln eine Idee, die vielen hilft', text: 'Zwei Sätze, von der KI zusammengefasst: was passiert ist und warum es gut ist.', body: 'Ein Team aus München hat etwas geschafft, das im Alltag spürbar wird. Die KI erzählt es kurz und verständlich.', source: 'TU München', ago: 'vor 4 Min.' },
+      { cat: 'Politik', title: 'Stadtrat beschließt neue Bäume für dein Viertel', text: 'Kurz und positiv erzählt, mit Link zur Meldung aus der Rathaus Umschau.', body: 'Welche Straßen grüner werden, wann gepflanzt wird und was das für dein Viertel bedeutet.', source: 'Rathaus Umschau', ago: 'vor 29 Min.' },
+      { cat: 'Kultur', title: 'Kostenloses Konzert am Wochenende im Park', text: 'Wo, wann und warum es sich lohnt – in zwei Sätzen.', body: 'Programm, Uhrzeit und der beste Platz zum Zuhören. Eintritt frei, einfach vorbeikommen.', source: 'Kulturreferat', ago: 'vor 1 Std.' },
+      { cat: 'Sport', title: 'Jugendteam aus Giesing gewinnt das Turnier', text: 'Eine Geschichte, die sonst niemand erzählt.', body: 'Wie das Team zusammengewachsen ist und warum das halbe Viertel am Spielfeldrand stand.', source: 'Sportamt', ago: 'vor 2 Std.' },
+      { cat: 'Politik', title: 'Neuer Spielplatz in Schwabing-West eröffnet', text: 'Mit Kletterturm, Wasserspiel und Bänken für die Großen.', body: 'Wo er liegt, was es dort gibt und ab wann er offen ist.', source: 'Rathaus Umschau', ago: 'vor 3 Std.' }
+    ];
+    const all = raw.map((n) => { const p = palette[n.cat]; return { ...n, color: p.color, tint: p.tint, dark: p.dark, light: p.light, sourceShort: p.short }; });
+    const count = all.length;
+
+    const HN = 4, CW = 300, GAP = 12, OFF = (390 - CW) / 2;
+    const hIdx = Math.max(0, Math.min(s.hero, HN - 1));
+    const setHero = (i) => this.setState({ hero: Math.max(0, Math.min(i, HN - 1)), heroDx: 0, heroDragging: false });
+    const hero = all.slice(0, HN).map((n, i) => ({
+      ...n,
+      scale: i === hIdx ? 1 : 0.9,
+      opacity: i === hIdx ? 1 : 0.7,
+      open: () => {
+        if (this.heroMoved) return;
+        if (i !== hIdx) { setHero(i); return; }
+        this.setState({ article: i });
+      }
+    }));
+    const heroDots = hero.map((n, i) => ({ w: i === hIdx ? 22 : 8, bg: i === hIdx ? '#1D5FBF' : '#C9CFD8', label: 'Meldung ' + (i + 1), go: () => setHero(i) }));
+    const news = all.map((n, i) => ({ ...n, divider: i === count - 1 ? 'transparent' : '#E7EAEF', open: () => this.setState({ article: i }) }));
+
+    const stations = {
+      'Erhardtstraße': [6120, 6480, 5890, 7010, 7390, 4210, 3980],
+      'Arnulfstraße': [5230, 5410, 5020, 5880, 6120, 3650, 3340],
+      'Hirschgarten': [2890, 3010, 2760, 3240, 3510, 2980, 3120],
+      'Olympiapark': [1840, 1910, 1780, 2050, 2200, 2610, 2870],
+      'Margaretenstraße': [3010, 3150, 2950, 3320, 3480, 2010, 1860],
+      'Bad-Kreuther-Str.': [1520, 1580, 1490, 1670, 1720, 1940, 2080]
+    };
+    const sun = [false, true, false, true, true, false, true];
+    const dayL = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+    const dayLong = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+    const vals = stations[s.rad] || stations['Erhardtstraße'];
+    const vmax = Math.max.apply(null, vals);
+    const bestI = vals.indexOf(vmax);
+    const fmt = (n) => n.toLocaleString('de-DE');
+    const radDays = vals.map((v, i) => ({ label: dayL[i], h: Math.round(v / vmax * 78), bg: i === bestI ? '#FFC81E' : '#BFD3F2', top: i === bestI ? (Math.round(v / 100) / 10).toLocaleString('de-DE') + 'k' : '', sunny: sun[i], cloudy: !sun[i] }));
+    const radChips = Object.keys(stations).map((k) => { const on = k === s.rad; return { label: k, bg: on ? '#15161A' : '#FFFFFF', fg: on ? '#FFFFFF' : '#15161A', border: on ? '#15161A' : '#D5DAE1', pick: () => this.setState({ rad: k }) }; });
+    const isar = [7.4, 7.2, 7.1, 6.9, 6.8, 6.6, 6.4];
+    const ix = (i) => 6 + i * (128 / 6), iy = (t) => 8 + (7.6 - t) / 1.4 * 32;
+    const isarLine = isar.map((t, i) => (i ? 'L' : 'M') + ix(i).toFixed(1) + ' ' + iy(t).toFixed(1)).join(' ');
+    const fz = [{ name: 'Tierpark Hellabrunn', v: 148000, t: 9 }, { name: 'Städtische Museen', v: 96000, t: 4 }, { name: 'Hallenbäder', v: 212000, t: -2 }];
+    const fmax = Math.max.apply(null, fz.map((f) => f.v));
+    const freizeit = fz.map((f) => ({ name: f.name, value: fmt(f.v), pct: Math.round(f.v / fmax * 100), trend: (f.t > 0 ? '+' : '') + f.t + ' %', trendColor: f.t >= 0 ? '#18794E' : '#8A5A00' }));
+    const startNews = all.slice(0, 3).map((n, i) => ({ ...n, openFromStart: () => this.setState({ tab: 'neues', article: i }) }));
+    const rank = [{ name: 'Schwabing', n: 312 }, { name: 'Maxvorstadt', n: 280 }, { name: 'Giesing', n: 251 }];
+    const ranking = rank.map((r, i) => ({ ...r, pct: Math.round(r.n / 312 * 100), bar: i === 0 ? '#FFC81E' : 'rgba(255,255,255,0.7)' }));
+
+    const idx = s.article == null ? 0 : Math.max(0, Math.min(s.article, count - 1));
+    const setIdx = (i) => this.setState({ article: Math.max(0, Math.min(i, count - 1)), dragDx: 0, dragging: false });
+    const W = 390;
+
+    return {
+      isStart: s.tab === 'start',
+      isNeues: s.tab === 'neues',
+      isWunder: s.tab === 'wunder',
+      isMoment: s.tab === 'moment',
+      isDetail: s.tab === 'neues' && s.article != null,
+      navStart: nav('start'), navNeues: nav('neues'), navWunder: nav('wunder'), navMoment: nav('moment'),
+      goStart: go('start'), goNeues: go('neues'), goWunder: go('wunder'), goMoment: go('moment'),
+      challengeCount: (1243 + (s.done ? 1 : 0)).toLocaleString('de-DE'),
+      doneBg: s.done ? '#C9F2DA' : '#FFC81E',
+      doneAria: s.done ? 'Erledigt' : 'Als erledigt markieren',
+      toggleDone: () => this.setState({ done: !s.done }),
+
+      startNews, ranking,
+      radChips, radDays,
+      radTotal: fmt(vals.reduce((a, b) => a + b, 0)),
+      radBest: 'Rekordtag: ' + dayLong[bestI] + ' mit ' + fmt(vmax) + ' Radfahrten' + (sun[bestI] ? ' – bei Sonne.' : '.'),
+      radAria: 'Radfahrten pro Tag an der Zählstelle ' + s.rad + ', höchster Wert am ' + dayLong[bestI],
+      isarLine: isarLine,
+      isarArea: isarLine + ' L' + ix(6).toFixed(1) + ' 48 L' + ix(0).toFixed(1) + ' 48 Z',
+      isarLastX: ix(6).toFixed(1), isarLastY: iy(6.4).toFixed(1),
+      freizeit,
+      events: [
+        { day: 'Sa', date: '28', title: 'Adventsmarkt im Viertel', meta: 'ab 15 Uhr · Elisabethplatz', bg: '#F7D9E4', fg: '#8A1C47' },
+        { day: 'So', date: '29', title: 'Lauftreff im Luitpoldpark', meta: '10 Uhr · für alle', bg: '#DFF2E8', fg: '#12513A' },
+        { day: 'Mo', date: '30', title: 'Lesung in der Stadtbibliothek', meta: '19 Uhr · Eintritt frei', bg: '#E3ECFA', fg: '#17396E' }
+      ],
+      hero, heroDots,
+      heroTrackW: HN * CW + (HN - 1) * GAP,
+      heroX: OFF - hIdx * (CW + GAP) + s.heroDx,
+      heroTransition: s.heroDragging ? 'none' : 'transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1)',
+      heroStart: (e) => { this.heroStartX = e.clientX; this.heroMoved = false; this.setState({ heroDragging: true, heroDx: 0 }); },
+      heroMove: (e) => {
+        if (this.heroStartX == null) return;
+        let dx = e.clientX - this.heroStartX;
+        if (Math.abs(dx) > 6) this.heroMoved = true;
+        if ((hIdx === 0 && dx > 0) || (hIdx === HN - 1 && dx < 0)) dx = dx / 3;
+        this.setState({ heroDx: dx });
+      },
+      heroEnd: () => {
+        if (this.heroStartX == null) return;
+        const dx = this.state.heroDx;
+        this.heroStartX = null;
+        if (dx < -50) setHero(hIdx + 1);
+        else if (dx > 50) setHero(hIdx - 1);
+        else this.setState({ heroDx: 0, heroDragging: false });
+      },
+
+      news,
+      slides: all,
+      trackW: W * count,
+      trackX: -idx * W + s.dragDx,
+      trackTransition: s.dragging ? 'none' : 'transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1)',
+      dots: all.map((n, i) => ({ w: i === idx ? 18 : 6, bg: i === idx ? '#FFC81E' : '#5A5F68' })),
+      prevBg: idx > 0 ? '#2C2F36' : 'transparent',
+      nextBg: idx < count - 1 ? '#2C2F36' : 'transparent',
+      prevArticle: () => setIdx(idx - 1),
+      nextArticle: () => setIdx(idx + 1),
+      closeDetail: () => this.setState({ article: null, dragDx: 0, dragging: false }),
+      swipeStart: (e) => {
+        if (e.target && e.target.closest && e.target.closest('button, a')) return;
+        this.startX = e.clientX;
+        this.setState({ dragging: true, dragDx: 0 });
+      },
+      swipeMove: (e) => {
+        if (this.startX == null) return;
+        let dx = e.clientX - this.startX;
+        if ((idx === 0 && dx > 0) || (idx === count - 1 && dx < 0)) dx = dx / 3;
+        this.setState({ dragDx: dx });
+      },
+      swipeEnd: () => {
+        if (this.startX == null) return;
+        const dx = this.state.dragDx;
+        this.startX = null;
+        if (dx < -60) setIdx(idx + 1);
+        else if (dx > 60) setIdx(idx - 1);
+        else this.setState({ dragDx: 0, dragging: false });
+      },
+
+      draft: s.draft,
+      onDraft: (e) => this.setState({ draft: e.target.value, rejected: false }),
+      anon: s.anon,
+      toggleAnon: () => this.setState({ anon: !s.anon }),
+      photoBg: s.photo ? '#F7D9E4' : '#FFFFFF',
+      photoLabel: s.photo ? 'Foto angehängt' : 'Foto hinzufügen',
+      togglePhoto: () => this.setState({ photo: !s.photo }),
+      rejected: s.rejected,
+      moments: s.moments,
+      submit: () => {
+        const text = s.draft.trim();
+        if (!text) return;
+        const bad = /(schei|nervt|hass|blöd|kacke|idiot|mist)/i.test(text);
+        if (bad) { this.setState({ rejected: true }); return; }
+        const m = { text, meta: 'Schwabing-West · ' + (s.anon ? 'anonym' : 'Du'), hasPhoto: s.photo };
+        this.setState({ moments: [m].concat(s.moments), draft: '', photo: false, rejected: false });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>
