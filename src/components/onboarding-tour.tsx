@@ -27,7 +27,7 @@ const STEPS: Step[] = [
   {
     target: ["viertel"],
     title: "Dein Viertel",
-    text: "Tipp hier, um dein Viertel zu wechseln. Termine, Lächel-Index und das Challenge-Ranking passen sich daran an.",
+    text: "Tipp hier, um dein Viertel zu wählen. Termine, Lächel-Index und das Challenge-Ranking passen sich daran an.",
   },
   {
     target: ["progress"],
@@ -93,9 +93,9 @@ export function OnboardingTour() {
   const [pushNote, setPushNote] = useState<string | null>(null);
   const primary = useRef<HTMLButtonElement>(null);
 
-  // Start: erst wenn ein Viertel gewählt ist und die Startseite ihre Inhalte geladen hat
+  // Start: beim ersten Öffnen direkt, sobald die Startseite ihre Inhalte geladen hat (Viertel kann man in der Tour wählen)
   useEffect(() => {
-    if (!ready || districtId === null || pickerOpen) return;
+    if (!ready || pickerOpen) return;
     const force = new URLSearchParams(window.location.search).has("tour");
     if (!force && localStorage.getItem(KEY)) return;
 
@@ -119,7 +119,7 @@ export function OnboardingTour() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [ready, districtId, pickerOpen]);
+  }, [ready, pickerOpen]);
 
   const measure = useCallback(() => {
     setFrame(appFrame());

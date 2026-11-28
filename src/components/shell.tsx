@@ -91,7 +91,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </>
       )}
 
-      <DistrictPicker allowOnboarding={!fullscreen} />
+      <DistrictPicker />
       <PushPrompt />
     </div>
   );
