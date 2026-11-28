@@ -216,6 +216,13 @@ export default function MomentPage() {
         </button>
       </div>
 
+      {phase === "rejected" && (
+        <RejectedDialog
+          reason={reason || "Die KI hat das nicht freigegeben. Hier geht's nur um schöne Momente – magst du's nochmal probieren?"}
+          onClose={() => setPhase("idle")}
+        />
+      )}
+
       {open && (
         <div
           className="absolute inset-0 z-40 flex items-center justify-center bg-[rgba(14,15,18,0.55)] p-4"
@@ -321,12 +328,6 @@ export default function MomentPage() {
               />
             )}
 
-            {phase === "rejected" && (
-              <div role="status" className="rounded-xl bg-[#FDECEC] px-3 py-2.5 text-sm leading-snug text-[#8F1D1D]">
-                {reason ||
-                  "Die KI hat das nicht freigegeben. Hier geht's nur um schöne Momente – magst du's nochmal probieren?"}
-              </div>
-            )}
             {error && (
               <div role="alert" className="rounded-xl bg-[#FDECEC] px-3 py-2.5 text-sm text-[#8F1D1D]">
                 {error}
@@ -529,5 +530,45 @@ function LikeButton({ m, color }: { m: Moment; color: string }) {
       <IconHeart size={14} strokeWidth={2.4} className={liked ? "fill-current" : ""} />
       {count}
     </button>
+  );
+}
+
+/** Popup, wenn die KI einen Moment ablehnt: Warnsymbol, Nachricht, „OK“ */
+function RejectedDialog({ reason, onClose }: { reason: string; onClose: () => void }) {
+  return (
+    <div
+      className="absolute inset-0 z-50 flex items-center justify-center bg-[rgba(14,15,18,0.6)] p-6"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="rejected-title"
+        aria-describedby="rejected-text"
+        onKeyDown={(e) => e.key === "Escape" && onClose()}
+        className="flex w-full max-w-[320px] flex-col items-center gap-3 rounded-[28px] bg-white px-6 pt-7 pb-5 text-center shadow-2xl motion-safe:animate-[minga-sheet-in_240ms_ease-out]"
+      >
+        <span className="flex size-16 items-center justify-center rounded-full bg-[#FFF6D6] text-[#A37800]">
+          <svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M10.3 3.9 1.8 18.2A2 2 0 0 0 3.5 21h17a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0z" />
+            <path d="M12 9v4.5" />
+            <path d="M12 17.2h.01" />
+          </svg>
+        </span>
+        <h2 id="rejected-title" className="font-display text-xl font-extrabold">
+          Nicht freigegeben
+        </h2>
+        <p id="rejected-text" className="text-[15px] leading-snug text-[#3A3F48]">
+          {reason}
+        </p>
+        <button
+          autoFocus
+          onClick={onClose}
+          className="mt-2 min-h-12 w-full rounded-[14px] bg-[#FFC81E] text-base font-bold text-[#15161A]"
+        >
+          OK
+        </button>
+      </div>
+    </div>
   );
 }
