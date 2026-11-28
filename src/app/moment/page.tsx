@@ -5,7 +5,7 @@ import { useAuth } from "@/components/auth-provider";
 import { markDone } from "@/components/daily-progress";
 import { useDistrict } from "@/components/district-provider";
 import { AuthorAvatar } from "@/components/author";
-import { IconCamera, IconCheck, IconShield } from "@/components/icons";
+import { IconCamera, IconCheck, IconHeart, IconShield } from "@/components/icons";
 import { districtShort } from "@/lib/districts";
 import { getSupabase } from "@/lib/supabase/client";
 import { MOMENT_COLS, type Moment } from "@/lib/types";
@@ -482,9 +482,45 @@ function Note({ m, own, fresh }: { m: Moment; own: boolean; fresh: boolean }) {
           <strong className="text-[#15161A]">{m.author_name ?? "Anonym"}</strong> · {districtShort(m.district_id)}
         </span>
       </div>
-      <span className="-mt-1.5 text-[11px]" style={{ color: color.fg }}>
-        {timeAgo(m.created_at)}
-      </span>
+      <div className="-mt-1.5 flex items-center justify-between gap-2">
+        <span className="text-[11px]" style={{ color: color.fg }}>
+          {timeAgo(m.created_at)}
+        </span>
+        <LikeButton m={m} color={color.pin} />
+      </div>
     </article>
+  );
+}
+
+/** Like unten rechts – der Moment mit den meisten Likes kommt auf die Startseite */
+function LikeButton({ m, color }: { m: Moment; color: string }) {
+  const [liked, setLiked] = useState(false);
+  const [count, setCount] = useState(m.hearts);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLiked(localStorage.getItem(`minga.heart.${m.id}`) === "1");
+  }, [m.id]);
+
+  const like = async () => {
+    if (liked) return;
+    setLiked(true);
+    setCount((c) => c + 1);
+    localStorage.setItem(`minga.heart.${m.id}`, "1");
+    const { data } = await getSupabase().rpc("heart_moment", { p_id: m.id });
+    if (typeof data === "number") setCount(data);
+  };
+
+  return (
+    <button
+      onClick={like}
+      aria-pressed={liked}
+      aria-label={liked ? `Gefällt dir, ${count} Likes` : `Gefällt mir, ${count} Likes`}
+      className="-mr-1.5 -mb-1.5 flex min-h-9 items-center gap-1 rounded-full bg-white/70 px-2.5 text-xs font-bold transition-transform active:scale-90"
+      style={{ color }}
+    >
+      <IconHeart size={14} strokeWidth={2.4} className={liked ? "fill-current" : ""} />
+      {count}
+    </button>
   );
 }
