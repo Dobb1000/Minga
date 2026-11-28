@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { AuthorAvatar } from "@/components/author";
-import { DailyFact } from "@/components/daily-cards";
+import { DailyAffirmation, DailyFact } from "@/components/daily-cards";
 import { DailyProgress, setTaskDone } from "@/components/daily-progress";
 import { OnboardingTour } from "@/components/onboarding-tour";
 import { useDistrict } from "@/components/district-provider";
@@ -64,6 +64,7 @@ export default function StartPage() {
 
       <MomentOfTheDay />
       <Challenge districtId={districtId} />
+      <DailyAffirmation />
       <DailyFact />
 
       <div className="flex items-baseline justify-between px-1 pt-1">
