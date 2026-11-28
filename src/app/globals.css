@@ -189,3 +189,40 @@ html.dark textarea:focus-visible {
 /* Placeholder in Eingabefeldern */
 .dark input::placeholder,
 .dark textarea::placeholder { color: var(--dm-faint); }
+
+/* Flächen, die auch im Darkmode hell bleiben (z. B. Pinnwand-Zettel = „Papier“) */
+.dark .light-surface {
+  color: #15161a;
+  color-scheme: light;
+}
+.dark .light-surface .text-\[\#15161A\] { color: #15161a; }
+.dark .light-surface .text-\[\#555B66\] { color: #555b66; }
+.dark .light-surface .bg-white { background-color: #fff; }
+.dark .light-surface .bg-white\/70 { background-color: rgb(255 255 255 / 0.7); }
+.dark .light-surface .bg-white\/90 { background-color: rgb(255 255 255 / 0.9); }
+.dark .light-surface .bg-\[\#E7EAEF\] { background-color: #e7eaef; }
+
+/* Für Inline-Styles: Grauton, der im Darkmode heller wird */
+/* Farben für Inline-Styles (style={{ … }}), die im Darkmode mitwechseln */
+:root {
+  --minga-text: #15161a;
+  --minga-muted: #555b66;
+  --minga-card: #ffffff;
+  --minga-chip: #e6e9ee;
+  --minga-line: #c9cfd8;
+  --minga-bar: #dce6f7;
+  --minga-bar-strong: #bfd3f2;
+  --minga-yellow-tint: #fff1c2;
+  --minga-yellow-text: #6b4e00;
+}
+html.dark {
+  --minga-text: #eceef2;
+  --minga-muted: #a3a9b4;
+  --minga-card: #1a1d23;
+  --minga-chip: #22262e;
+  --minga-line: #3a404b;
+  --minga-bar: #2b3a55;
+  --minga-bar-strong: #3b5276;
+  --minga-yellow-tint: #3a3112;
+  --minga-yellow-text: #f2c94c;
+}

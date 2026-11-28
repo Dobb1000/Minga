@@ -175,7 +175,7 @@ function Rad({ rad }: { rad: WunderData["rad"] }) {
             <span className="text-[11px] font-bold">{i === best ? `${(Math.round(v / 100) / 10).toLocaleString("de-DE")}k` : ""}</span>
             <span
               className="block w-full rounded-lg"
-              style={{ height: `${(v / max) * 78}%`, background: i === best ? "#FFC81E" : "#BFD3F2" }}
+              style={{ height: `${(v / max) * 78}%`, background: i === best ? "#FFC81E" : "var(--minga-bar-strong)" }}
             />
           </div>
         ))}

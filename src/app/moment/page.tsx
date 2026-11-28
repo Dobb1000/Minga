@@ -286,8 +286,8 @@ export default function MomentPage() {
               <button
                 onClick={() => fileInput.current?.click()}
                 disabled={busy}
-                className="flex min-h-11 items-center gap-1.5 rounded-xl border border-[#C9CFD8] px-3 text-sm font-semibold"
-                style={{ background: file ? "#F7D9E4" : "#FFFFFF" }}
+                className="flex min-h-11 items-center gap-1.5 rounded-xl border border-[#C9CFD8] px-3 text-sm font-semibold bg-white"
+                style={file ? { background: "#F7D9E4", color: "#15161A" } : undefined}
               >
                 <IconCamera />
                 {file ? "Foto angehängt" : "Foto hinzufügen"}
@@ -451,7 +451,7 @@ function Note({ m, own, fresh }: { m: Moment; own: boolean; fresh: boolean }) {
 
   return (
     <article
-      className={`relative flex flex-col gap-2.5 px-3.5 pt-5 pb-3.5 ${
+      className={`light-surface relative flex flex-col gap-2.5 px-3.5 pt-5 pb-3.5 ${
         fresh ? "motion-safe:animate-[minga-pin-drop_750ms_cubic-bezier(0.2,0.9,0.3,1)_both]" : ""
       }`}
       style={{ background: color.bg, borderRadius: shape, transform: `rotate(${tilt}deg)`, "--tilt": `${tilt}deg` } as CSSProperties}

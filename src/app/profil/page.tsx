@@ -123,8 +123,8 @@ export default function ProfilPage() {
               <span
                 role="img"
                 aria-label={b.earned ? `${b.label}: erreicht` : `${b.label}: noch nicht erreicht`}
-                className="flex size-[52px] items-center justify-center rounded-full"
-                style={{ background: b.earned ? b.tint : "#EEF0F3", color: b.earned ? b.color : "#B9C0CB" }}
+                className={`flex size-[52px] items-center justify-center rounded-full ${b.earned ? "" : "bg-[#EEF0F3] text-[#9AA0AA]"}`}
+                style={b.earned ? { background: b.tint, color: b.color } : undefined}
               >
                 {b.icon}
               </span>
@@ -182,9 +182,9 @@ export default function ProfilPage() {
 
 function Stat({ value, label, highlight }: { value: number; label: string; highlight?: boolean }) {
   return (
-    <div className="rounded-2xl px-1.5 py-3 text-center" style={{ background: highlight ? "#FFF6D6" : "#F3F5F8" }}>
+    <div className={`rounded-2xl px-1.5 py-3 text-center ${highlight ? "bg-[#FFF6D6]" : "bg-[#F3F5F8]"}`}>
       <div className="font-display text-[22px] font-extrabold">{value}</div>
-      <div className="text-xs" style={{ color: highlight ? "#7A5A00" : "#555B66" }}>
+      <div className={`text-xs ${highlight ? "text-[#7A5A00]" : "text-[#555B66]"}`}>
         {label}
       </div>
     </div>

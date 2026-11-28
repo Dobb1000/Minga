@@ -66,9 +66,10 @@ export default function AdminPage() {
   return (
     <div className="flex min-h-dvh bg-[#F3F5F8] text-[#15161A]">
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-1 border-r border-[#E1E5EB] bg-white p-4 md:flex">
-        <div className="font-display px-2 pt-2 pb-6 text-[28px] leading-none font-extrabold">
-          minga<span className="text-[#E0A800]">.</span>
-          <span className="ml-2 align-middle text-xs font-bold tracking-wide text-[#5B3FD1] uppercase">Admin</span>
+        <div className="flex items-center gap-2 px-2 pt-2 pb-6">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="minga." width={522} height={168} className="h-8 w-auto" />
+          <span className="text-xs font-bold tracking-wide text-[#5B3FD1] uppercase">Admin</span>
         </div>
         {TABS.map((t) => (
           <button

@@ -177,8 +177,8 @@ function StreakBadge({ streak }: { streak: number }) {
         gap: 4,
         padding: "3px 10px 3px 8px",
         borderRadius: 999,
-        background: active ? "#FFF1C2" : "#E6E9EE",
-        color: active ? "#6B4E00" : "#8A93A0",
+        background: active ? "var(--minga-yellow-tint)" : "var(--minga-chip)",
+        color: active ? "var(--minga-yellow-text)" : "#8A93A0",
         fontSize: 13,
         fontWeight: 700,
         animation: bump ? "minga-streak-pop 600ms cubic-bezier(0.2, 0.9, 0.3, 1.4)" : undefined,
@@ -206,14 +206,14 @@ function DevControls() {
   const btn = {
     padding: "4px 10px",
     borderRadius: 999,
-    border: "1px solid #C9CFD8",
-    background: "#fff",
+    border: "1px solid var(--minga-line)",
+    background: "var(--minga-card)",
     fontSize: 12,
     fontWeight: 600,
-    color: "#15161A",
+    color: "var(--minga-text)",
   } as const;
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 10, fontSize: 12, color: "#555B66" }}>
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 10, fontSize: 12, color: "var(--minga-muted)" }}>
       <span>Test: Tag {off >= 0 ? "+" : ""}{off}</span>
       <button style={btn} onClick={() => jump(off + 1)}>+1 Tag</button>
       <button style={btn} onClick={() => TASKS.forEach((t) => setTaskDone(t.id, true))}>Alle erledigen</button>
@@ -244,7 +244,7 @@ export function DailyProgress() {
           marginBottom: 8,
           fontSize: 14,
           fontWeight: 600,
-          color: "#15161A",
+          color: "var(--minga-text)",
         }}
       >
         <span>{complete ? "Alles geschafft!" : "Dein Tag"}</span>
