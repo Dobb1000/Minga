@@ -458,15 +458,8 @@ const COLORS = [
   { bg: "#FCE5D3", fg: "#6B3608", pin: "#A34D00" },
 ];
 const OWN = { bg: "#FBE3EC", fg: "#6E1838", pin: "#B4235A" };
-/** Verschiedene Zettel-Formen: L-Ecken, ganz rund, Wolke */
-const SHAPES = [
-  "20px 20px 20px 4px",
-  "4px 20px 20px 20px",
-  "30px",
-  "20px 4px 20px 20px",
-  "34px 14px 30px 16px / 22px 32px 18px 30px",
-  "20px 20px 4px 20px",
-];
+/** Alle Zettel gleich rund */
+const NOTE_RADIUS = "22px";
 const TILTS = [-1.2, 0.9, -0.6, 1.3, -0.9, 0.5];
 
 const PIN_KEYFRAMES = `
@@ -595,7 +588,6 @@ function Note({
 }) {
   const h = hashId(m.id);
   const color = own ? OWN : COLORS[h % COLORS.length];
-  const shape = wide ? "8px 22px 8px 22px" : SHAPES[(h >>> 3) % SHAPES.length];
   // quer angesteckt: weniger schief, sonst kippt der breite Zettel optisch weg
   const tilt = wide ? TILTS[(h >>> 6) % TILTS.length] * 0.45 : TILTS[(h >>> 6) % TILTS.length];
   const pinStyle = (extra: CSSProperties): CSSProperties => ({
@@ -609,7 +601,7 @@ function Note({
       className={`light-surface relative flex flex-col gap-2.5 pt-5 pb-3.5 ${wide ? "px-5" : "px-3.5"} ${
         fresh ? "motion-safe:animate-[minga-pin-drop_750ms_cubic-bezier(0.2,0.9,0.3,1)_both]" : ""
       }`}
-      style={{ background: color.bg, borderRadius: shape, transform: `rotate(${tilt}deg)`, "--tilt": `${tilt}deg` } as CSSProperties}
+      style={{ background: color.bg, borderRadius: NOTE_RADIUS, transform: `rotate(${tilt}deg)`, "--tilt": `${tilt}deg` } as CSSProperties}
     >
       {/* Pinnnadel – breite Zettel bekommen zwei, links und rechts */}
       {wide ? (
@@ -633,8 +625,11 @@ function Note({
         />
       )}
       {own && (
-        <div className="flex w-full items-center justify-between gap-2">
-          <span className="rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: color.pin }}>
+        <div className="flex w-full flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <span
+            className="inline-flex shrink-0 items-center rounded-full px-3 py-1.5 text-[11px] leading-none font-bold whitespace-nowrap text-white"
+            style={{ background: color.pin }}
+          >
             Dein Moment
           </span>
           {canDelete && (
@@ -644,7 +639,7 @@ function Note({
                 if (window.confirm("Möchtest du diesen Moment wirklich löschen?")) onDelete();
               }}
               disabled={deleting}
-              className="min-h-8 rounded-full px-2 text-xs font-semibold text-[#8F1D1D] underline underline-offset-2 disabled:opacity-60"
+              className="min-h-8 shrink-0 rounded-full px-1 text-xs font-semibold whitespace-nowrap text-[#8F1D1D] underline underline-offset-2 disabled:opacity-60"
             >
               {deleting ? "Wird gelöscht …" : "Löschen"}
             </button>
