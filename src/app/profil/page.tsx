@@ -18,12 +18,75 @@ const TILE_COLORS = [
   { bg: "#12513A", fg: "#5FA585" },
 ];
 
+/** „Heute“, „Gestern“ oder z. B. „Fr., 27. Nov.“ (kurz: „27.11.“) */
+function fmtDay(day: string, short = false) {
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+  const yesterday = new Date(Date.now() - 86400000).toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+  if (day === today) return "Heute";
+  if (day === yesterday) return "Gestern";
+  const d = new Date(`${day}T12:00:00`);
+  return short
+    ? d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" })
+    : d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+}
+
+/** Ein alter Moment groß – wie eine Seite im Tagebuch */
+function MomentDetail({ moment: m, color, onClose }: { moment: Moment; color: (typeof TILE_COLORS)[number]; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  const time = new Date(m.created_at).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[rgba(14,15,18,0.6)]" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Mein Moment"
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[90dvh] w-full max-w-[430px] flex-col gap-4 overflow-y-auto rounded-t-[28px] bg-white px-5 pt-5 pb-[max(28px,env(safe-area-inset-bottom))]"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-col gap-0.5">
+            <span className="label-caps text-[#B4235A]">Mein Moment</span>
+            <span className="font-display text-xl leading-tight font-extrabold">{fmtDay(m.day)}</span>
+            <span className="text-[13px] text-[#555B66]">um {time} Uhr</span>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Schließen"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#F3F5F8] text-xl leading-none font-bold text-[#555B66]"
+          >
+            ×
+          </button>
+        </div>
+        {m.image_path ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={imageUrl(m.image_path)} alt="" className="max-h-[50dvh] w-full rounded-[20px] object-cover" />
+        ) : (
+          <div className="rounded-[20px] p-5" style={{ background: color.bg }}>
+            <span className="font-display text-[22px] leading-snug font-semibold text-white">„{m.text}“</span>
+          </div>
+        )}
+        {m.image_path && <p className="font-display text-lg leading-snug font-semibold">„{m.text}“</p>}
+        <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-[#FBE3EC] px-3 py-1.5 text-sm font-bold text-[#B4235A]">
+          <IconHeart size={16} /> {m.hearts} {m.hearts === 1 ? "Herz" : "Herzen"}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export default function ProfilPage() {
   const router = useRouter();
   const { session, profile, loading, updateProfile, signOut } = useAuth();
   const fileInput = useRef<HTMLInputElement>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [moments, setMoments] = useState<Moment[]>([]);
+  const [openMoment, setOpenMoment] = useState<{ m: Moment; color: (typeof TILE_COLORS)[number] } | null>(null);
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
@@ -135,23 +198,35 @@ export default function ProfilPage() {
       </section>
 
       <section className="flex flex-col gap-3 rounded-3xl bg-white px-[18px] py-4">
-        <span className="label-caps text-[#B4235A]">Meine Momente</span>
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="label-caps text-[#B4235A]">Meine Momente{moments.length ? ` · ${moments.length}` : ""}</span>
+          {moments.length > 0 && <span className="text-xs text-[#555B66]">Dein Tagebuch</span>}
+        </div>
         {moments.length ? (
           <div className="grid grid-cols-3 gap-2">
             {moments.map((m, i) => {
               const c = TILE_COLORS[i % TILE_COLORS.length];
-              return m.image_path ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img key={m.id} src={imageUrl(m.image_path)} alt={m.text} className="aspect-square w-full rounded-[14px] object-cover" />
-              ) : (
-                <span
+              return (
+                <button
                   key={m.id}
-                  title={m.text}
-                  className="flex aspect-square w-full items-center justify-center rounded-[14px] p-2 text-center text-[11px] leading-tight font-semibold"
-                  style={{ background: c.bg, color: "#FFFFFF" }}
+                  type="button"
+                  onClick={() => setOpenMoment({ m, color: c })}
+                  aria-label={`Moment vom ${fmtDay(m.day)} öffnen`}
+                  className="relative aspect-square w-full overflow-hidden rounded-[14px] text-left active:scale-[0.97]"
+                  style={{ background: c.bg }}
                 >
-                  <span className="line-clamp-4">{m.text}</span>
-                </span>
+                  {m.image_path ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={imageUrl(m.image_path)} alt="" className="absolute inset-0 size-full object-cover" />
+                  ) : (
+                    <span className="absolute inset-0 flex items-center justify-center p-2 pb-6 text-center text-[11px] leading-tight font-semibold text-white">
+                      <span className="line-clamp-4">{m.text}</span>
+                    </span>
+                  )}
+                  <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-bold text-white">
+                    {fmtDay(m.day, true)}
+                  </span>
+                </button>
               );
             })}
           </div>
@@ -166,6 +241,8 @@ export default function ProfilPage() {
           </Link>
         )}
       </section>
+
+      {openMoment && <MomentDetail moment={openMoment.m} color={openMoment.color} onClose={() => setOpenMoment(null)} />}
 
       {profile.is_admin && (
         <Link href="/admin" className="flex min-h-[52px] items-center justify-center rounded-2xl bg-[#15161A] text-base font-semibold text-white">
