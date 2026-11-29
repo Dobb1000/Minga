@@ -15,6 +15,24 @@ type Phase = "idle" | "sending" | "checking" | "rejected" | "done";
 /** Ohne Konto: welche Momente deine sind (nur auf diesem Gerät) */
 const MINE_KEY = "minga.moment.mine";
 
+/** Ohne Konto: welche eigenen Momente wurden an welchem Tag geteilt (für „1 Moment pro Tag“) */
+const MINE_DAYS_KEY = "minga.moment.days";
+function readMineDays(): { id: string; day: string }[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(MINE_DAYS_KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((x) => x && typeof x.id === "string" && typeof x.day === "string") : [];
+  } catch {
+    return [];
+  }
+}
+function writeMineDays(list: { id: string; day: string }[]) {
+  try {
+    localStorage.setItem(MINE_DAYS_KEY, JSON.stringify(list.slice(0, 50)));
+  } catch {
+    /* privater Modus */
+  }
+}
+
 function readMine(): string[] {
   try {
     const v = JSON.parse(localStorage.getItem(MINE_KEY) ?? "[]");
@@ -42,6 +60,9 @@ export default function MomentPage() {
   const [error, setError] = useState<string | null>(null);
   // Eigene Momente (beliebig viele) – werden auf der Pinnwand markiert
   const [mine, setMine] = useState<string[]>([]);
+  // eigene Momente mit Tag – solange heute einer existiert, gibt's kein Plus
+  const [mineDays, setMineDays] = useState<{ id: string; day: string }[]>([]);
+  const sharedToday = mineDays.some((m) => m.day === todayMunich());
   // Das Formular öffnet sich als Popup über das „+“ neben der Überschrift
   const [open, setOpen] = useState(false);
   // Pin-Animation: der gerade geteilte Moment fliegt an die Pinnwand, die anderen rutschen weiter
@@ -114,11 +135,16 @@ export default function MomentPage() {
     if (!session) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setMine(readMine());
+      setMineDays(readMineDays());
       return;
     }
     getSupabase()
       .rpc("my_moments")
-      .then(({ data }) => setMine(((data as Moment[] | null) ?? []).map((m) => m.id)));
+      .then(({ data }) => {
+        const rows = (data as Moment[] | null) ?? [];
+        setMine(rows.map((m) => m.id));
+        setMineDays(rows.map((m) => ({ id: m.id, day: m.day })));
+      });
   }, [session]);
 
   // Eingeloggt: Standard „anonym“ und Name kommen aus dem Profil/den Einstellungen
@@ -153,6 +179,8 @@ export default function MomentPage() {
       if (!data?.success) throw new Error("Der Moment konnte nicht gelöscht werden. Bitte versuch es erneut.");
       setMoments((items) => items.filter((item) => item.id !== id));
       setMine((items) => items.filter((item) => item !== id));
+      setMineDays((items) => items.filter((item) => item.id !== id)); // gelöscht → heute wieder teilen möglich
+      writeMineDays(readMineDays().filter((item) => item.id !== id));
       localStorage.removeItem(`minga.heart.${id}`);
       localStorage.setItem(MINE_KEY, JSON.stringify(readMine().filter((item) => item !== id)));
       if (data.warning) setDeleteError(data.warning);
@@ -216,6 +244,8 @@ export default function MomentPage() {
       if (!anon && name.trim()) localStorage.setItem("minga.name", name.trim());
       if (!session) localStorage.setItem(MINE_KEY, JSON.stringify([id, ...readMine()].slice(0, 200)));
       setMine((ids) => [id, ...ids]);
+      setMineDays((items) => [{ id, day: todayMunich() }, ...items]);
+      if (!session) writeMineDays([{ id, day: todayMunich() }, ...readMineDays()]);
       prevRects.current = new Map([...noteEls.current].map(([k, el]) => [k, el.getBoundingClientRect()]));
       setFreshId(id);
       markDone("photo"); // Tagesfortschritt: Foto hochgeladen
@@ -255,15 +285,21 @@ export default function MomentPage() {
           <h1 className="font-display text-[28px] font-extrabold">Moment des Tages</h1>
           <div className="mt-1 text-sm text-[#555B66]">Was hat dich heute zum Lächeln gebracht?</div>
         </div>
-        <button
-          onClick={() => setOpen(true)}
-          aria-label="Neuen Moment teilen"
-          className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#B4235A] text-white shadow-[0_6px_14px_rgba(180,35,90,0.35)]"
-        >
-          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-        </button>
+        {sharedToday ? (
+          <span className="flex shrink-0 items-center gap-1 rounded-full bg-[#FBE3EC] px-3 py-2 text-xs font-bold whitespace-nowrap text-[#B4235A]">
+            ✓ Heute geteilt
+          </span>
+        ) : (
+          <button
+            onClick={() => setOpen(true)}
+            aria-label="Neuen Moment teilen"
+            className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#B4235A] text-white shadow-[0_6px_14px_rgba(180,35,90,0.35)]"
+          >
+            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+        )}
       </div>
 
       {phase === "rejected" && (
