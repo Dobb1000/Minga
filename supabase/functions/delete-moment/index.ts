@@ -18,23 +18,31 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Methode nicht erlaubt" }, 405)
 
   try {
-    const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "")
-    if (!token) return json({ error: "Bitte melde dich an, um eigene Momente zu löschen." }, 401)
-
-    const { data: { user }, error: authError } = await admin.auth.getUser(token)
-    if (authError || !user) return json({ error: "Deine Anmeldung ist abgelaufen. Bitte melde dich erneut an." }, 401)
-
+    const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
     const body = await req.json().catch(() => null)
     const momentId = body?.moment_id
-    if (typeof momentId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(momentId)) {
+    if (typeof momentId !== "string" || !UUID.test(momentId)) {
       return json({ error: "Ungültiger Moment." }, 400)
+    }
+
+    // Wem gehört der Moment? Entweder per Lösch-Schlüssel (auch ohne Konto, vom Gerät gemerkt) oder per Login.
+    const deleteToken = typeof body?.delete_token === "string" && UUID.test(body.delete_token) ? body.delete_token : null
+    let owner: { column: "delete_token" | "user_id"; value: string }
+    if (deleteToken) {
+      owner = { column: "delete_token", value: deleteToken }
+    } else {
+      const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "")
+      if (!token) return json({ error: "Dieser Moment kann auf diesem Gerät nicht gelöscht werden." }, 401)
+      const { data: { user }, error: authError } = await admin.auth.getUser(token)
+      if (authError || !user) return json({ error: "Deine Anmeldung ist abgelaufen. Bitte melde dich erneut an." }, 401)
+      owner = { column: "user_id", value: user.id }
     }
 
     const { data: moment, error: readError } = await admin
       .from("moments")
       .select("id, image_path")
       .eq("id", momentId)
-      .eq("user_id", user.id)
+      .eq(owner.column, owner.value)
       .maybeSingle()
     if (readError) throw readError
     if (!moment) return json({ error: "Moment nicht gefunden oder gehört nicht dir." }, 404)
@@ -43,7 +51,7 @@ Deno.serve(async (req) => {
       .from("moments")
       .delete()
       .eq("id", moment.id)
-      .eq("user_id", user.id)
+      .eq(owner.column, owner.value)
       .select("id")
       .maybeSingle()
     if (deleteError) throw deleteError

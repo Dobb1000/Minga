@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import type { Session } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/types";
+import { setDailyUser } from "./daily-progress";
 
 type AuthState = {
   session: Session | null;
@@ -55,6 +56,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [supabase, loadProfile]);
 
   const refreshProfile = useCallback(() => loadProfile(session?.user.id), [loadProfile, session]);
+
+  // Tagesaufgaben & Streak gibt es nur mit Konto
+  useEffect(() => {
+    if (!loading) setDailyUser(session?.user.id ?? null);
+  }, [session, loading]);
 
   const updateProfile = useCallback<AuthState["updateProfile"]>(
     async (patch) => {

@@ -33,6 +33,28 @@ function writeMineDays(list: { id: string; day: string }[]) {
   }
 }
 
+/** Lösch-Schlüssel der eigenen Momente (auch ohne Konto) – nur auf diesem Gerät gespeichert */
+const TOKENS_KEY = "minga.moment.tokens";
+function readTokens(): Record<string, string> {
+  try {
+    const v = JSON.parse(localStorage.getItem(TOKENS_KEY) ?? "{}");
+    return v && typeof v === "object" ? v : {};
+  } catch {
+    return {};
+  }
+}
+function saveToken(id: string, token: string | null) {
+  try {
+    const all = readTokens();
+    if (token) all[id] = token;
+    else delete all[id];
+    localStorage.setItem(TOKENS_KEY, JSON.stringify(all));
+  } catch {
+    /* privater Modus */
+  }
+}
+const hasDeleteToken = (id: string) => typeof window !== "undefined" && !!readTokens()[id];
+
 function readMine(): string[] {
   try {
     const v = JSON.parse(localStorage.getItem(MINE_KEY) ?? "[]");
@@ -168,12 +190,13 @@ export default function MomentPage() {
   }
 
   async function deleteMoment(id: string) {
-    if (!session || deletingId) return;
+    const deleteToken = readTokens()[id];
+    if ((!session && !deleteToken) || deletingId) return;
     setDeletingId(id);
     setDeleteError(null);
     try {
       const { data, error } = await getSupabase().functions.invoke<{ success: boolean; warning?: string }>("delete-moment", {
-        body: { moment_id: id },
+        body: { moment_id: id, ...(deleteToken ? { delete_token: deleteToken } : {}) },
       });
       if (error) throw error;
       if (!data?.success) throw new Error("Der Moment konnte nicht gelöscht werden. Bitte versuch es erneut.");
@@ -182,6 +205,7 @@ export default function MomentPage() {
       setMineDays((items) => items.filter((item) => item.id !== id)); // gelöscht → heute wieder teilen möglich
       writeMineDays(readMineDays().filter((item) => item.id !== id));
       localStorage.removeItem(`minga.heart.${id}`);
+      saveToken(id, null);
       localStorage.setItem(MINE_KEY, JSON.stringify(readMine().filter((item) => item !== id)));
       if (data.warning) setDeleteError(data.warning);
     } catch (cause) {
@@ -199,6 +223,8 @@ export default function MomentPage() {
     setPhase("sending");
     const supabase = getSupabase();
     const id = crypto.randomUUID();
+    const deleteToken = crypto.randomUUID(); // damit man den Moment später auch ohne Konto löschen kann
+    saveToken(id, deleteToken);
     const author = anon ? null : name.trim() || null;
 
     try {
@@ -212,7 +238,7 @@ export default function MomentPage() {
 
       const { error: insErr } = await supabase
         .from("moments")
-        .insert({ id, district_id: districtId, text, author_name: author, image_path });
+        .insert({ id, district_id: districtId, text, author_name: author, image_path, delete_token: deleteToken });
       if (insErr) throw insErr;
 
       // Ist der KI-Filter an, bleibt der Moment erst mal „pending“
@@ -573,7 +599,7 @@ function Pinboard({
         own={mine.includes(m.id)}
         fresh={m.id === freshId}
         wide={wide}
-        canDelete={canDelete}
+        canDelete={canDelete || hasDeleteToken(m.id)}
         deleting={deletingId === m.id}
         onDelete={() => onDelete(m.id)}
       />

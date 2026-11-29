@@ -515,7 +515,8 @@
     },
     "delete-moment": {
       "enabled": true,
-      "verify_jwt": true,
+      // ohne Konto wird per Lösch-Schlüssel gelöscht → Function prüft selbst
+      "verify_jwt": false,
       "import_map": "./functions/delete-moment/deno.json",
       "entrypoint": "./functions/delete-moment/index.ts"
     },

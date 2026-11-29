@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 export type DailyTask = "news" | "challenge" | "photo" | "fact";
@@ -12,12 +13,23 @@ const TASKS: { id: DailyTask; label: string }[] = [
 ];
 
 const EVENT = "minga-daily-progress";
-const STREAK_KEY = "minga-streak-v1";
 
-/** Ein Speicher-Schlüssel pro Tag, damit der Fortschritt um Mitternacht zurückgesetzt wird. */
+/**
+ * Tagesaufgaben & Streak gibt es nur mit Konto (ohne Login lässt sich z. B. der Moment nicht sicher zuordnen).
+ * Der AuthProvider meldet hier den eingeloggten Nutzer; gespeichert wird pro Konto.
+ */
+let userId: string | null = null;
+export function setDailyUser(id: string | null) {
+  if (id === userId) return;
+  userId = id;
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(EVENT));
+}
+const streakKey = () => `minga-streak-v2-${userId}`;
+
+/** Ein Speicher-Schlüssel pro Tag und Konto, damit der Fortschritt um Mitternacht zurückgesetzt wird. */
 function todayKey() {
   const d = new Date();
-  return `minga-daily-v2-${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  return `minga-daily-v3-${userId}-${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
 
 /** Datum als YYYY-MM-DD, offset = Tage in die Vergangenheit (0 = heute) */
@@ -30,6 +42,7 @@ function dayStr(offset = 0) {
 }
 
 function read(): DailyTask[] {
+  if (!userId) return [];
   try {
     return JSON.parse(localStorage.getItem(todayKey()) ?? "[]");
   } catch {
@@ -39,8 +52,9 @@ function read(): DailyTask[] {
 
 /** Tage, an denen ALLE Aufgaben erledigt waren */
 function readCompleted(): string[] {
+  if (!userId) return [];
   try {
-    const v = JSON.parse(localStorage.getItem(STREAK_KEY) ?? "[]");
+    const v = JSON.parse(localStorage.getItem(streakKey()) ?? "[]");
     return Array.isArray(v) ? v : [];
   } catch {
     return [];
@@ -64,6 +78,7 @@ function computeStreak(forceToday = false): number {
 
 /** Aufgabe als erledigt (true) oder nicht erledigt (false) setzen. */
 export function setTaskDone(task: DailyTask, value: boolean) {
+  if (!userId) return; // ohne Login wird nichts abgehakt
   // Nur in der Entwicklung: zeigt in der Konsole, welche Datei die Aufgabe abgehakt hat
   if (process.env.NODE_ENV !== "production") console.trace("[daily-progress]", task, value);
   try {
@@ -76,7 +91,7 @@ export function setTaskDone(task: DailyTask, value: boolean) {
     const today = dayStr(0);
     const completed = readCompleted().filter((d) => d !== today);
     if (next.length === TASKS.length) completed.push(today);
-    localStorage.setItem(STREAK_KEY, JSON.stringify(completed.slice(-400)));
+    localStorage.setItem(streakKey(), JSON.stringify(completed.slice(-400)));
 
     window.dispatchEvent(new Event(EVENT));
   } catch {
@@ -183,10 +198,31 @@ function StreakBadge({ streak }: { streak: number }) {
 }
 
 export function DailyProgress() {
+  const loggedIn = useLoggedIn();
   const done = useDailyDone();
   const count = done.length;
   const complete = count === TASKS.length;
   const streak = useStreak(complete); // gleiche Berechnung wie der Balken: steigt sofort
+
+  if (loggedIn === false) {
+    return (
+      <Link
+        href="/login"
+        className="flex items-center gap-3 rounded-[18px] border border-dashed border-[#C9CFD8] px-3.5 py-3"
+      >
+        <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#FFF1C2] text-lg">
+          🔥
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-sm font-bold text-[#15161A]">Dein Tag & deine Streak</span>
+          <span className="text-[13px] leading-snug text-[#555B66]">
+            Melde dich an, um deine 4 Tagesaufgaben abzuhaken und Tage in Folge zu sammeln.
+          </span>
+        </span>
+        <span className="shrink-0 rounded-full bg-[#FFC81E] px-3 py-1.5 text-xs font-bold text-[#15161A]">Anmelden</span>
+      </Link>
+    );
+  }
 
   return (
     <div style={{ padding: "0 4px" }}>
@@ -258,4 +294,19 @@ export function DailyProgress() {
       </div>
     </div>
   );
+}
+/** true/false, sobald bekannt ist, ob jemand eingeloggt ist (null = lädt noch) */
+function useLoggedIn(): boolean | null {
+  const [v, setV] = useState<boolean | null>(null);
+  useEffect(() => {
+    const sync = () => setV(userId !== null);
+    // kurz warten, bis der AuthProvider die Sitzung geladen hat
+    const t = setTimeout(sync, 400);
+    window.addEventListener(EVENT, sync);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener(EVENT, sync);
+    };
+  }, []);
+  return v;
 }
