@@ -25,9 +25,26 @@ const EVENT_COLORS = [
 
 export default function StartPage() {
   const { districtId } = useDistrict();
+  const { session } = useAuth();
   const news = useNews();
   const wunder = useWunder();
   const [dateLabel, setDateLabel] = useState("");
+
+  // Heute schon einen Moment geteilt (auch auf anderem Gerät)? → im Fortschrittsbalken abhaken
+  useEffect(() => {
+    if (session) {
+      getSupabase()
+        .rpc("my_moment_today")
+        .then(({ data }) => data === true && setTaskDone("photo", true));
+      return;
+    }
+    try {
+      const days = JSON.parse(localStorage.getItem("minga.moment.days") ?? "[]") as { day?: string }[];
+      if (Array.isArray(days) && days.some((d) => d?.day === todayMunich())) setTaskDone("photo", true);
+    } catch {
+      /* nichts gespeichert */
+    }
+  }, [session]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -271,8 +288,9 @@ function Challenge({ districtId }: { districtId: number | null }) {
             aria-label={done ? "Erledigt – rückgängig machen" : "Als erledigt markieren"}
             data-tour="challenge"
             aria-pressed={done}
-            className="relative flex size-14 items-center justify-center rounded-full text-[#15161A] transition-colors"
-            style={{ background: done ? "#C9F2DA" : "#FFC81E" }}
+            className="relative flex size-14 items-center justify-center rounded-full transition-colors"
+            // erledigt: sattes Grün mit weißem Haken – gut lesbar in Hell und Dunkel
+            style={{ background: done ? "#18794E" : "#FFC81E", color: done ? "#FFFFFF" : "#15161A" }}
           >
             <span key={celebrate} className={`flex ${celebrate ? "minga-pop" : ""}`}>
               <IconCheck size={26} />

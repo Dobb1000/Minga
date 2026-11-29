@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useAuth } from "@/components/auth-provider";
-import { markDone } from "@/components/daily-progress";
+import { markDone, setTaskDone } from "@/components/daily-progress";
 import { useDistrict } from "@/components/district-provider";
 import { AuthorAvatar } from "@/components/author";
 import { IconCamera, IconHeart, IconShield } from "@/components/icons";
@@ -85,6 +85,12 @@ export default function MomentPage() {
   // eigene Momente mit Tag – solange heute einer existiert, gibt's kein Plus
   const [mineDays, setMineDays] = useState<{ id: string; day: string }[]>([]);
   const sharedToday = mineDays.some((m) => m.day === todayMunich());
+
+  // Fortschrittsbalken: „Moment“ ist abgehakt, solange heute ein eigener Moment existiert
+  // (auch wenn er auf einem anderen Gerät oder vor dem Neuladen geteilt wurde) – mit und ohne Konto
+  useEffect(() => {
+    if (sharedToday) markDone("photo");
+  }, [sharedToday]);
   // Das Formular öffnet sich als Popup über das „+“ neben der Überschrift
   const [open, setOpen] = useState(false);
   // Pin-Animation: der gerade geteilte Moment fliegt an die Pinnwand, die anderen rutschen weiter
@@ -202,7 +208,11 @@ export default function MomentPage() {
       if (!data?.success) throw new Error("Der Moment konnte nicht gelöscht werden. Bitte versuch es erneut.");
       setMoments((items) => items.filter((item) => item.id !== id));
       setMine((items) => items.filter((item) => item !== id));
-      setMineDays((items) => items.filter((item) => item.id !== id)); // gelöscht → heute wieder teilen möglich
+      setMineDays((items) => {
+        const rest = items.filter((item) => item.id !== id); // gelöscht → heute wieder teilen möglich
+        if (!rest.some((item) => item.day === todayMunich())) setTaskDone("photo", false); // und Haken wieder weg
+        return rest;
+      });
       writeMineDays(readMineDays().filter((item) => item.id !== id));
       localStorage.removeItem(`minga.heart.${id}`);
       saveToken(id, null);
