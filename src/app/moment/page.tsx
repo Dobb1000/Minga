@@ -246,9 +246,14 @@ export default function MomentPage() {
         if (upErr) throw upErr;
       }
 
-      const { error: insErr } = await supabase
-        .from("moments")
-        .insert({ id, district_id: districtId, text, author_name: author, image_path, delete_token: deleteToken });
+      const row = { id, district_id: districtId, text, author_name: author, image_path };
+      let { error: insErr } = await supabase.from("moments").insert({ ...row, delete_token: deleteToken });
+      // Fallback: Spalte delete_token noch nicht in der Datenbank (Migration fehlt) → ohne Lösch-Schlüssel teilen
+      if (insErr && /delete_token/i.test(`${insErr.message} ${insErr.details ?? ""} ${insErr.hint ?? ""}`)) {
+        console.warn("[moments] delete_token fehlt in der DB – bitte `npx supabase db push --remote`");
+        saveToken(id, null);
+        ({ error: insErr } = await supabase.from("moments").insert(row));
+      }
       if (insErr) throw insErr;
 
       // Ist der KI-Filter an, bleibt der Moment erst mal „pending“
