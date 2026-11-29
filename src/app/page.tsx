@@ -112,6 +112,8 @@ function MomentOfTheDay() {
       .eq("status", "approved")
       .eq("day", todayMunich()) // nur von heute – ab 0:00 sucht München den neuen Moment des Tages
       .order("hearts", { ascending: false })
+      // Gleich viele Herzen: der Moment mit Foto gewinnt (Momente ohne Foto ans Ende)
+      .order("image_path", { ascending: true, nullsFirst: false })
       .order("created_at", { ascending: true })
       .limit(1)
       .maybeSingle()
